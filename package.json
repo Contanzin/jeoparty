@@ -2,6 +2,7 @@
   "name": "jeoparty",
   "private": true,
   "description": "Quiz de festa estilo Jeopardy: crie a sala, mande o link e jogue pelo celular.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
