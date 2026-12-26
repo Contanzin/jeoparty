@@ -1,0 +1,114 @@
+// Cria elementos sempre com texto puro: nome de convidado nunca vira HTML.
+export function el(tag, props = {}, ...filhos) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...filhos.filter((f) => f != null));
+  return n;
+}
+export const $ = (seletor) => document.querySelector(seletor);
+
+// Só redesenha quando os dados daquela parte mudam, para não perder foco nem clique.
+const vistos = new WeakMap();
+export function pintar(alvo, dados, desenhar) {
+  const chave = JSON.stringify(dados);
+  if (vistos.get(alvo) === chave) return;
+  vistos.set(alvo, chave);
+  alvo.replaceChildren(...[desenhar(dados)].flat());
+}
+
+// A sala é o código no endereço: site.com/ABCD
+export const codigo = location.pathname.slice(1).toUpperCase();
+
+export async function enviar(rota, dados = {}) {
+  let r;
+  try {
+    r = await fetch(`/api/${rota}?sala=${codigo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+  } catch {
+    throw new Error('Sem conexão. Confira a internet e tente de novo.');
+  }
+  const resposta = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(resposta.erro ?? 'Algo deu errado. Tente de novo.');
+  return resposta;
+}
+
+// Fica perguntando ao servidor se algo mudou; ele só responde quando muda. Se a conexão cair, volta sozinho.
+// Chama aoMudar(null) quando a sala não existe ou terminou.
+export async function ouvir(aoMudar) {
+  const aviso = document.body.appendChild(el('p', { className: 'queda', hidden: true, textContent: 'Reconectando…' }));
+  aviso.setAttribute('role', 'status');
+  let v = '';
+  for (;;) {
+    let dados;
+    try {
+      const r = await fetch(`/estado?sala=${codigo}&v=${v}`, { signal: AbortSignal.timeout(30_000) });
+      if (r.status === 404) { aviso.hidden = true; return aoMudar(null); }
+      if (!r.ok) throw new Error(r.status);
+      aviso.hidden = true;
+      if (r.status === 204) continue;
+      dados = await r.json();
+    } catch {
+      aviso.hidden = false;
+      await new Promise((ok) => setTimeout(ok, 1500));
+      continue;
+    }
+    v = dados.v;
+    aoMudar(dados);
+  }
+}
+
+// As perguntas de quem apresenta ficam no próprio navegador e já vêm prontas na próxima sala.
+export const minhasPerguntas = {
+  ler: () => { try { return JSON.parse(localStorage.getItem('perguntas')); } catch { return null; } },
+  guardar: (config) => { try { localStorage.setItem('perguntas', JSON.stringify(config)); } catch { /* navegador sem espaço: vale só nesta sala */ } },
+};
+
+export const placar = (sala) =>
+  [...(sala.modo === 'equipes' ? sala.times : sala.jogadores)].sort((a, b) => b.pontos - a.pontos);
+export const quemFala = (q) => (q.time ? `${q.nome} (${q.time})` : q.nome);
+
+export const dinheiro = (v) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('pt-BR')}`;
+
+// O mesmo quadro para jogador e adm: em colunas na tela larga, em linhas por tema no celular.
+export const quadro = ({ valores, categorias, podeEscolher, especiais = [] }, aoEscolher) =>
+  el('div', { className: 'quadro' }, ...categorias.flatMap((cat, c) =>
+    cat.casas.every((x) => x === 'vazia') ? [] : [el('section', {},
+      el('h2', { textContent: cat.nome }),
+      ...cat.casas.map((casa, q) => {
+        const especial = especiais.includes(`${c}-${q}`);
+        const b = el('button', {
+          type: 'button', className: `casa ${casa}`, disabled: !podeEscolher || casa !== 'livre',
+          textContent: casa === 'livre' ? dinheiro(valores[q]) + (especial ? ' ★' : '') : '',
+          onclick: () => aoEscolher(c, q),
+        });
+        b.setAttribute('aria-label', `${cat.nome}, ${dinheiro(valores[q])}${casa === 'livre' ? '' : ', já usada'}${especial ? ', aposta surpresa' : ''}`);
+        return b;
+      }))]));
+
+// O servidor manda quanto falta (não a hora), então relógio errado no celular não atrapalha.
+let ateQuando = null;
+export function relogio(restam) {
+  ateQuando = restam === null ? null : performance.now() + restam;
+  bater();
+}
+function bater() {
+  const t = $('#tempo');
+  t.hidden = ateQuando === null;
+  if (t.hidden) return;
+  const s = Math.max(0, Math.ceil((ateQuando - performance.now()) / 1000));
+  t.textContent = s ? `${s}s` : 'Tempo esgotado!';
+  t.classList.toggle('acabando', s <= 5);
+}
+setInterval(bater, 200);
+
+// Susto da aposta surpresa: só na passagem para a aposta, nunca ao recarregar a página.
+let faseAnterior;
+export function susto(sala) {
+  const fase = sala?.atual?.fase ?? null;
+  if (fase === 'aposta' && faseAnterior !== undefined && faseAnterior !== 'aposta') {
+    navigator.vibrate?.([120, 60, 300]);
+    const s = el('div', { className: 'susto' }, el('strong', { textContent: 'Hora da Virada!' }), el('span', { textContent: `${quemFala(sala.atual.quem)} vai apostar` }));
+    s.setAttribute('role', 'alert');
+    document.body.append(s);
+    setTimeout(() => s.remove(), 2800);
+  }
+  faseAnterior = fase;
+}

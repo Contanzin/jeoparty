@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeoparty</title><link rel="icon" href="/icone.svg"><link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/jogador.js"></script>
+</head>
+<body class="jogador">
+<main>
+  <section id="fechada" hidden>
+    <h1>Jeoparty</h1>
+    <p>Essa sala não existe ou já terminou. Confira o código com quem criou.</p>
+    <a href="/">Voltar ao início</a>
+  </section>
+
+  <form id="entrada" hidden>
+    <h1>Jeoparty</h1>
+    <label for="nome">Seu nome</label>
+    <input id="nome" name="nome" maxlength="20" autocomplete="nickname" required>
+    <fieldset id="times" hidden></fieldset>
+    <button class="principal">Entrar no jogo</button>
+    <p id="erro" class="erro" role="alert"></p>
+  </form>
+
+  <section id="controle" hidden>
+    <header><strong id="eu"></strong><output id="pontos"></output></header>
+    <p id="situacao" role="status"></p>
+    <p id="falha" class="erro" role="alert"></p>
+    <div id="palco"></div>
+    <p id="tempo" role="timer" hidden></p>
+    <button id="buzina" type="button" disabled hidden></button>
+    <section><h2>Placar</h2><ol id="placar"></ol></section>
+    <button id="sair" type="button" class="discreto">Sair do jogo</button>
+  </section>
+</main>
+</body>
+</html>

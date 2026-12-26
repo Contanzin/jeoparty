@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeoparty</title><link rel="icon" href="/icone.svg"><link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/inicio.js"></script>
+</head>
+<body class="jogador">
+<main class="inicio">
+  <h1>Jeoparty</h1>
+  <p id="erro" class="erro" role="alert"></p>
+  <form id="entrar">
+    <label for="codigo">Recebeu um código? Digite aqui</label>
+    <div class="linha"><input id="codigo" maxlength="4" pattern="[A-Za-z]{4}" title="4 letras" placeholder="ABCD" autocomplete="off" autocapitalize="characters" required><button class="principal">Entrar</button></div>
+  </form>
+  <form id="criar">
+    <h2>Ou crie a sua sala</h2>
+    <p class="miudo">Quem cria apresenta o jogo: lê as perguntas e diz se a resposta está certa.</p>
+    <fieldset><legend>Modo</legend>
+      <label class="opcao"><input type="radio" name="modo" value="individual" checked> Individual</label>
+      <label class="opcao"><input type="radio" name="modo" value="equipes"> Equipes</label>
+    </fieldset>
+    <div id="campoTimes" hidden>
+      <label for="times">Equipes, uma por linha (de 2 a 6)</label>
+      <textarea id="times" name="times" rows="4">Time Branco
+Time Dourado</textarea>
+    </div>
+    <button class="principal">Criar sala</button>
+  </form>
+</main>
+</body>
+</html>

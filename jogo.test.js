@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as j from './jogo.js';
+
+const quadro = (valores, especiais = 0) => ({
+  valores, especiais,
+  categorias: [{ nome: 'Teste', perguntas: valores.map((v) => ({ pergunta: `P${v}`, resposta: `SEGREDO${v}` })) }],
+});
+const config = (especiais = 0) => ({
+  tempo: 30,
+  quadros: [quadro([100, 200, 300, 400, 500], especiais), quadro([200, 400, 600, 800, 1000])],
+  final: { ativa: true, valor: 2000, categoria: 'Final', pergunta: 'PF', resposta: 'SEGREDOF' },
+});
+const montar = (cfg = config()) => {
+  const s = j.novaSala('individual', [], cfg);
+  const ana = j.entrar(s, 'Ana', null, 'tok-ana');
+  const bia = j.entrar(s, 'Bia', null, 'tok-bia');
+  return { s, ana, bia };
+};
+
+test('só quem está na vez escolhe; quem acerta ganha a vez', () => {
+  const { s, ana, bia } = montar();
+  assert.throws(() => j.entrar(s, 'ana', null, 'x'), /nome/);
+  assert.throws(() => j.abrir(s, 0, 1), /quem escolhe/);
+  j.darVez(s, ana.id);
+  assert.throws(() => j.abrir(s, 0, 1, bia), /sua vez/);
+  j.abrir(s, 0, 1, ana);
+  assert.throws(() => j.buzinar(s, ana), /fechada/);
+  j.liberar(s);
+  j.buzinar(s, ana);
+  assert.throws(() => j.buzinar(s, bia), /fechada/);
+  j.julgar(s, ana.id, false);
+  assert.equal(ana.pontos, -200);
+  assert.throws(() => j.buzinar(s, ana), /já tentou/);
+  j.buzinar(s, bia);
+  assert.throws(() => j.julgar(s, ana.id, false), /já foi julgada/); // clique duplo
+  j.julgar(s, bia.id, true);
+  assert.equal(bia.pontos, 200);
+  assert.equal(s.vez, bia.id);
+  j.fechar(s);
+  assert.throws(() => j.abrir(s, 0, 1), /já foi usada/); // sem jogador = adm
+  j.abrir(s, 0, 0);
+});
+
+test('aposta surpresa: limites, sem buzina, ganha ou perde o apostado', () => {
+  const { s, ana, bia } = montar(config(1));
+  assert.equal(s.especiais[0].length, 1);
+  s.especiais[0] = ['0-0'];
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 0, ana);
+  assert.equal(s.atual.fase, 'aposta');
+  const pub = JSON.stringify(j.visao(s, null, { token: 'tok-bia' }));
+  assert.doesNotMatch(pub, /P100|SEGREDO|especiais/);
+  assert.throws(() => j.apostar(s, 100, bia), /na vez/);
+  assert.throws(() => j.apostar(s, 501, ana), /de 5 a 500/); // tem 0: vale o maior valor do quadro
+  assert.throws(() => j.apostar(s, 4, ana), /de 5/);
+  ana.pontos = 900;
+  assert.throws(() => j.apostar(s, 901, ana), /900/);
+  j.apostar(s, 900, ana);
+  j.liberar(s);
+  assert.throws(() => j.buzinar(s, bia), /fechada/);
+  assert.ok(j.visao(s, null).sala.restam > 29_000);
+  j.julgar(s, ana.id, false);
+  assert.equal(ana.pontos, 0);
+  assert.equal(s.atual.fase, 'revelado');
+});
+
+test('quadros em sequência e pergunta final', () => {
+  const { s, ana } = montar();
+  j.darVez(s, ana.id);
+  j.avancar(s, 'quadro', 0);
+  assert.throws(() => j.avancar(s, 'quadro', 0), /já avançou/); // clique duplo
+  j.abrir(s, 0, 4);
+  assert.equal(s.atual.valor, 1000);
+  j.cancelar(s);
+  j.avancar(s, 'final', 1);
+  j.liberar(s);
+  j.buzinar(s, ana);
+  j.julgar(s, ana.id, true);
+  j.fechar(s);
+  assert.equal(ana.pontos, 2000);
+  assert.ok(s.fim);
+});
+
+test('equipes: dinheiro e bloqueio valem para a equipe toda', () => {
+  const s = j.novaSala('equipes', ['Azul', 'Ouro'], config());
+  assert.throws(() => j.entrar(s, 'Ana', 't9', 'a'), /equipe/);
+  const ana = j.entrar(s, 'Ana', 't1', 'a');
+  const bia = j.entrar(s, 'Bia', 't1', 'b');
+  const caio = j.entrar(s, 'Caio', 't2', 'c');
+  j.sortearVez(s);
+  j.abrir(s, 0, 4);
+  j.liberar(s);
+  j.buzinar(s, ana);
+  j.julgar(s, ana.id, false);
+  assert.throws(() => j.buzinar(s, bia), /já tentou/);
+  j.buzinar(s, caio);
+  j.julgar(s, caio.id, true);
+  assert.deepEqual(s.times.map((t) => t.pontos), [-500, 500]);
+});
+
+test('quem sai no meio não trava o jogo', () => {
+  const { s, ana, bia } = montar(config(1));
+  s.especiais[0] = ['0-0'];
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 0);
+  j.remover(s, ana.id);
+  assert.equal(s.atual, null);
+  assert.equal(s.vez, bia.id);
+  j.abrir(s, 0, 1);
+  j.liberar(s);
+  j.buzinar(s, bia);
+  j.remover(s, bia.id);
+  assert.equal(s.atual.fase, 'aberto');
+  assert.equal(s.vez, null);
+});
+
+test('visão pública não vaza resposta, token, perguntas fechadas nem apostas', () => {
+  const { s, ana } = montar(config(1));
+  s.especiais[0] = ['0-4'];
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 0);
+  assert.doesNotMatch(JSON.stringify(j.visao(s, config(), { token: 'tok-ana' })), /SEGREDO|tok-ana|P200|especiais|config/);
+  const adm = JSON.stringify(j.visao(s, config(), { adm: true }));
+  assert.match(adm, /SEGREDO100/);
+  assert.doesNotMatch(adm, /tok-ana/);
+});
+
+test('reiniciar mantém pessoas e equipes, zera o resto', () => {
+  const s = j.novaSala('equipes', ['Azul', 'Ouro'], config());
+  const ana = j.entrar(s, 'Ana', 't2', 'a');
+  j.ajustar(s, 't2', 500);
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 0);
+  const n = j.reiniciar(s, config());
+  assert.deepEqual(n.times.map((t) => [t.nome, t.pontos]), [['Azul', 0], ['Ouro', 0]]);
+  assert.equal(n.jogadores[0].time, 't2');
+  assert.equal(j.comecou(n), false);
+  assert.equal(n.vez, null);
+});

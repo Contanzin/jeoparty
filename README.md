@@ -1,0 +1,74 @@
+# Jeoparty
+
+Quiz de festa no estilo Jeopardy, para jogar pelo celular ou computador. Uma pessoa cria a sala e apresenta; as outras abrem o link, colocam o nome e jogam. Sem cadastro e sem senha.
+
+- Quadro com temas e valores no aparelho de cada jogador
+- Buzina: quem aperta primeiro responde
+- Hora da Virada: a aposta surpresa escondida no quadro
+- Até 3 quadros, pergunta final e tempo para responder, tudo editável
+- Individual ou em equipes, e várias salas ao mesmo tempo
+
+## Rodar no seu computador
+
+1. Instale o [Node.js](https://nodejs.org) 22 ou mais novo.
+2. Baixe este projeto (botão **Code > Download ZIP**) e extraia.
+3. Abra um terminal na pasta e rode:
+
+```
+npm install
+npm start
+```
+
+4. Abra http://localhost:3000 e crie a sala.
+
+## Jogar com quem está no mesmo Wi-Fi
+
+Já funciona. A tela da sala mostra o link certo para mandar aos convidados. Se o Windows perguntar sobre o firewall, permita o acesso. Se o celular não abrir o link, confira se ele não está na rede de convidados do roteador ou nos dados móveis.
+
+## Jogar com quem está em outra casa
+
+### Opção 1: link temporário, sem criar conta
+
+O jogo roda no seu computador e a Cloudflare cria um link público.
+
+1. Instale o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
+2. Com o jogo ligado (`npm start`), abra outro terminal e rode:
+
+```
+cloudflared tunnel --url http://localhost:3000
+```
+
+3. Abra o endereço `https://....trycloudflare.com` que aparecer, crie a sala **por ele** e mande o link.
+
+O link muda a cada vez e para quando você fecha o terminal.
+
+### Opção 2: endereço fixo, grátis, no Render
+
+1. Coloque este projeto no seu GitHub (botão **Fork**).
+2. No [Render](https://render.com), escolha **New > Blueprint** e selecione o repositório. O arquivo `render.yaml` já traz a configuração.
+3. Quando terminar, o Render mostra o endereço do seu jogo.
+
+No plano grátis, o site dorme depois de 15 minutos sem ninguém e leva cerca de um minuto para acordar. As salas abertas se perdem quando ele dorme ou reinicia. As perguntas que você editou continuam no seu navegador.
+
+### Opção 3: seu próprio servidor
+
+Rode `npm install` e `npm start` em qualquer máquina com Node. A porta vem da variável `PORT` (padrão 3000). Use **um processo só**, porque o jogo fica na memória dele.
+
+Vercel, Netlify, Supabase e Firebase Hosting não servem para este projeto do jeito que ele é: o jogo precisa de um servidor Node ligado o tempo todo.
+
+## Como jogar
+
+1. Crie a sala e mande o link ou o código de 4 letras.
+2. Quando todos entrarem, clique em **Sortear quem começa**.
+3. A pessoa da vez escolhe uma pergunta. Leia em voz alta e libere a buzina.
+4. Quem apertar primeiro responde. Marque certo ou errado: quem acerta ganha o valor e escolhe a próxima; quem erra perde o valor.
+5. Na Hora da Virada, só a pessoa da vez responde, e ela aposta antes de ver a pergunta.
+
+Se cada um estiver em sua casa, façam uma chamada de voz junto.
+
+## Bom saber
+
+- Quem cria a sala é reconhecido pelo navegador. Continue no mesmo navegador até o fim.
+- As perguntas editadas ficam salvas no navegador de quem apresenta. As que vêm prontas estão em `perguntas-iniciais.json`.
+- Uma sala parada por 24 horas é apagada.
+- `npm test` testa as regras do jogo.

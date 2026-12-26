@@ -1,0 +1,336 @@
+{
+ "tempo": 30,
+ "quadros": [
+  {
+   "valores": [
+    100,
+    200,
+    300,
+    400,
+    500
+   ],
+   "especiais": 1,
+   "categorias": [
+    {
+     "nome": "Virada pelo mundo",
+     "perguntas": [
+      {
+       "pergunta": "Em que cidade uma bola iluminada desce na Times Square à meia-noite?",
+       "resposta": "Nova York"
+      },
+      {
+       "pergunta": "Quantas ondas a tradição brasileira manda pular na virada?",
+       "resposta": "Sete"
+      },
+      {
+       "pergunta": "Em que país europeu se comem 12 uvas nas 12 badaladas da meia-noite?",
+       "resposta": "Espanha"
+      },
+      {
+       "pergunta": "Que país do Pacífico é o primeiro a entrar no ano novo?",
+       "resposta": "Kiribati"
+      },
+      {
+       "pergunta": "Na Dinamarca, que objeto se quebra na porta dos amigos para dar sorte?",
+       "resposta": "Pratos (louça)"
+      }
+     ]
+    },
+    {
+     "nome": "Brasil",
+     "perguntas": [
+      {
+       "pergunta": "Qual é a capital do Brasil?",
+       "resposta": "Brasília"
+      },
+      {
+       "pergunta": "Qual é o maior estado brasileiro em área?",
+       "resposta": "Amazonas"
+      },
+      {
+       "pergunta": "Quantos estados o Brasil tem, sem contar o Distrito Federal?",
+       "resposta": "26"
+      },
+      {
+       "pergunta": "Qual é o menor estado brasileiro em área?",
+       "resposta": "Sergipe"
+      },
+      {
+       "pergunta": "Qual foi a primeira capital do Brasil?",
+       "resposta": "Salvador"
+      }
+     ]
+    },
+    {
+     "nome": "Ceia",
+     "perguntas": [
+      {
+       "pergunta": "Que grão se come na virada para atrair dinheiro?",
+       "resposta": "Lentilha"
+      },
+      {
+       "pergunta": "Que fruta seca divide famílias no arroz de fim de ano?",
+       "resposta": "Uva-passa"
+      },
+      {
+       "pergunta": "Qual é a fruta principal do guacamole?",
+       "resposta": "Abacate"
+      },
+      {
+       "pergunta": "De que cidade italiana vem o panetone?",
+       "resposta": "Milão"
+      },
+      {
+       "pergunta": "Que especiaria, tirada de uma flor, é considerada a mais cara do mundo?",
+       "resposta": "Açafrão"
+      }
+     ]
+    },
+    {
+     "nome": "Cinema",
+     "perguntas": [
+      {
+       "pergunta": "De que cor é o Shrek?",
+       "resposta": "Verde"
+      },
+      {
+       "pergunta": "Como se chama o pai do Simba em O Rei Leão?",
+       "resposta": "Mufasa"
+      },
+      {
+       "pergunta": "Que filme brasileiro ganhou o Oscar de Melhor Filme Internacional em 2025?",
+       "resposta": "Ainda Estou Aqui"
+      },
+      {
+       "pergunta": "Quem dirigiu Titanic?",
+       "resposta": "James Cameron"
+      },
+      {
+       "pergunta": "Que atriz foi indicada ao Oscar por Central do Brasil?",
+       "resposta": "Fernanda Montenegro"
+      }
+     ]
+    },
+    {
+     "nome": "Música",
+     "perguntas": [
+      {
+       "pergunta": "Quantas cordas tem um violão comum?",
+       "resposta": "Seis"
+      },
+      {
+       "pergunta": "De que banda Freddie Mercury era vocalista?",
+       "resposta": "Queen"
+      },
+      {
+       "pergunta": "Que cantor, chamado de Rei, é famoso pelo especial de fim de ano na TV?",
+       "resposta": "Roberto Carlos"
+      },
+      {
+       "pergunta": "De que cidade inglesa vieram os Beatles?",
+       "resposta": "Liverpool"
+      },
+      {
+       "pergunta": "Quem compôs Garota de Ipanema com Vinicius de Moraes?",
+       "resposta": "Tom Jobim"
+      }
+     ]
+    },
+    {
+     "nome": "Ciência e bichos",
+     "perguntas": [
+      {
+       "pergunta": "Qual é o planeta mais próximo do Sol?",
+       "resposta": "Mercúrio"
+      },
+      {
+       "pergunta": "Qual é o animal terrestre mais rápido?",
+       "resposta": "Guepardo"
+      },
+      {
+       "pergunta": "Quantos corações tem um polvo?",
+       "resposta": "Três"
+      },
+      {
+       "pergunta": "Qual é o símbolo químico do ouro?",
+       "resposta": "Au"
+      },
+      {
+       "pergunta": "Qual é o osso mais longo do corpo humano?",
+       "resposta": "Fêmur"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valores": [
+    200,
+    400,
+    600,
+    800,
+    1000
+   ],
+   "especiais": 2,
+   "categorias": [
+    {
+     "nome": "Geografia",
+     "perguntas": [
+      {
+       "pergunta": "Qual é a capital da Austrália?",
+       "resposta": "Camberra"
+      },
+      {
+       "pergunta": "Qual é o maior deserto quente do mundo?",
+       "resposta": "Saara"
+      },
+      {
+       "pergunta": "Em que país fica o monte Kilimanjaro?",
+       "resposta": "Tanzânia"
+      },
+      {
+       "pergunta": "Que rio passa por Viena, Budapeste e Belgrado?",
+       "resposta": "Danúbio"
+      },
+      {
+       "pergunta": "Qual é a capital do Cazaquistão?",
+       "resposta": "Astana"
+      }
+     ]
+    },
+    {
+     "nome": "História",
+     "perguntas": [
+      {
+       "pergunta": "Em que ano o ser humano pisou na Lua pela primeira vez?",
+       "resposta": "1969"
+      },
+      {
+       "pergunta": "Que muro caiu em 1989?",
+       "resposta": "Muro de Berlim"
+      },
+      {
+       "pergunta": "Quem assinou a Lei Áurea?",
+       "resposta": "Princesa Isabel"
+      },
+      {
+       "pergunta": "Que povo construiu Machu Picchu?",
+       "resposta": "Incas"
+      },
+      {
+       "pergunta": "Em que ano caiu o Império Romano do Ocidente?",
+       "resposta": "476"
+      }
+     ]
+    },
+    {
+     "nome": "Esporte",
+     "perguntas": [
+      {
+       "pergunta": "Em que ano o Brasil conquistou o penta no futebol masculino?",
+       "resposta": "2002"
+      },
+      {
+       "pergunta": "Que país sediou a primeira Copa do Mundo?",
+       "resposta": "Uruguai"
+      },
+      {
+       "pergunta": "Quantos jogadores cada time de vôlei tem em quadra?",
+       "resposta": "Seis"
+      },
+      {
+       "pergunta": "Quantos quilômetros tem uma maratona, arredondando?",
+       "resposta": "42"
+      },
+      {
+       "pergunta": "Que cidade sediou a primeira Olimpíada da era moderna, em 1896?",
+       "resposta": "Atenas"
+      }
+     ]
+    },
+    {
+     "nome": "Livros",
+     "perguntas": [
+      {
+       "pergunta": "Quem escreveu Dom Casmurro?",
+       "resposta": "Machado de Assis"
+      },
+      {
+       "pergunta": "Quem criou a boneca Emília?",
+       "resposta": "Monteiro Lobato"
+      },
+      {
+       "pergunta": "Quem escreveu o romance 1984?",
+       "resposta": "George Orwell"
+      },
+      {
+       "pergunta": "Quem escreveu A Hora da Estrela?",
+       "resposta": "Clarice Lispector"
+      },
+      {
+       "pergunta": "Quem escreveu Cem Anos de Solidão?",
+       "resposta": "Gabriel García Márquez"
+      }
+     ]
+    },
+    {
+     "nome": "Tecnologia",
+     "perguntas": [
+      {
+       "pergunta": "Que empresa mantém o sistema Android?",
+       "resposta": "Google"
+      },
+      {
+       "pergunta": "O que significa a sigla WWW?",
+       "resposta": "World Wide Web"
+      },
+      {
+       "pergunta": "Quantos bits tem um byte?",
+       "resposta": "Oito"
+      },
+      {
+       "pergunta": "Quem fundou a Microsoft com Bill Gates?",
+       "resposta": "Paul Allen"
+      },
+      {
+       "pergunta": "Que matemático é o protagonista do filme O Jogo da Imitação?",
+       "resposta": "Alan Turing"
+      }
+     ]
+    },
+    {
+     "nome": "Palavras",
+     "perguntas": [
+      {
+       "pergunta": "Qual é o plural de cidadão?",
+       "resposta": "Cidadãos"
+      },
+      {
+       "pergunta": "Qual é o coletivo de lobos?",
+       "resposta": "Alcateia"
+      },
+      {
+       "pergunta": "Como se chama o medo de aranhas?",
+       "resposta": "Aracnofobia"
+      },
+      {
+       "pergunta": "De que família de línguas vem a palavra abacaxi?",
+       "resposta": "Tupi"
+      },
+      {
+       "pergunta": "Como se chama a palavra que se lê igual de trás para a frente?",
+       "resposta": "Palíndromo"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "final": {
+  "ativa": true,
+  "valor": 2000,
+  "categoria": "Calendário",
+  "pergunta": "Que papa deu nome ao calendário que usamos hoje?",
+  "resposta": "Gregório XIII"
+ }
+}

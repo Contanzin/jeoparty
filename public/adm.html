@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Jeoparty: apresentador</title><link rel="icon" href="/icone.svg"><link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/adm.js"></script>
+</head>
+<body class="adm">
+<p id="erro" class="erro" role="alert"></p>
+
+<section id="fechada" hidden><h1>Jeoparty</h1><p>Essa sala terminou.</p><a href="/">Voltar ao início</a></section>
+
+<main id="painel" hidden>
+  <header>
+    <h1>Sala <span id="codigo"></span></h1>
+    <div id="convite"></div>
+  </header>
+  <p id="tempo" role="timer" hidden></p>
+  <section id="jogo"></section>
+  <section id="pessoas"></section>
+
+  <details id="editor">
+    <summary>Editar quadros, valores e tempo</summary>
+    <form id="perguntas" novalidate><div id="campos"></div>
+      <p class="miudo">Casa sem pergunta fica fora do jogo. Se a partida já começou, as mudanças valem para a próxima partida.</p>
+      <button class="principal">Salvar tudo</button> <span id="salvo" role="status"></span></form>
+  </details>
+  <div class="linha">
+    <button id="reiniciar" type="button">Nova partida com as mesmas pessoas</button>
+    <button id="apagar" type="button" class="discreto">Fechar a sala</button>
+  </div>
+</main>
+</body>
+</html>

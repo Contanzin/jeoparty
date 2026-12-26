@@ -1,0 +1,16 @@
+{
+  "name": "jeoparty",
+  "private": true,
+  "description": "Quiz de festa estilo Jeopardy: crie a sala, mande o link e jogue pelo celular.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
