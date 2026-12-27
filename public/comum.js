@@ -55,11 +55,14 @@ export async function ouvir(aoMudar) {
   }
 }
 
-// As perguntas de quem apresenta ficam no próprio navegador e já vêm prontas na próxima sala.
-export const minhasPerguntas = {
-  ler: () => { try { return JSON.parse(localStorage.getItem('perguntas')); } catch { return null; } },
-  guardar: (config) => { try { localStorage.setItem('perguntas', JSON.stringify(config)); } catch { /* navegador sem espaço: vale só nesta sala */ } },
-};
+// As perguntas e os presets de quem apresenta ficam no próprio navegador e já vêm prontos na próxima sala.
+// `guardar` devolve false se o navegador não deixar (sem espaço ou bloqueado).
+const guardado = (chave) => ({
+  ler: () => { try { return JSON.parse(localStorage.getItem(chave)); } catch { return null; } },
+  guardar: (dados) => { try { localStorage.setItem(chave, JSON.stringify(dados)); return true; } catch { return false; } },
+});
+export const minhasPerguntas = guardado('perguntas');
+export const meusPresets = guardado('presets');
 
 export const placar = (sala) =>
   [...(sala.modo === 'equipes' ? sala.times : sala.jogadores)].sort((a, b) => b.pontos - a.pontos);
@@ -91,6 +94,7 @@ export function relogio(restam) {
 }
 function bater() {
   const t = $('#tempo');
+  if (!t) return; // a tela inicial não tem relógio
   t.hidden = ateQuando === null;
   if (t.hidden) return;
   const s = Math.max(0, Math.ceil((ateQuando - performance.now()) / 1000));

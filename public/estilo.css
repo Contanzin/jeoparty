@@ -12,7 +12,7 @@ h1, h2, .casa, .enunciado, #buzina { font-family: var(--titulo); font-stretch: c
 p { margin: 0; overflow-wrap: anywhere; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--brilho); outline-offset: 3px; }
-button, input, textarea { font: inherit; }
+button, input, textarea, select { font: inherit; }
 button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--linha); border-radius: .5rem; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 .principal { background: var(--branco); color: var(--tinta); border-color: var(--branco); font-weight: 700; }
@@ -121,6 +121,7 @@ summary { min-height: 2.75rem; padding: .6rem 0; cursor: pointer; font-weight: 7
 #campos input[type=number] { max-width: 10rem; display: block; }
 .ed-quadro { padding: 0 1rem; border: 1px solid var(--linha); border-radius: .5rem; margin-bottom: .75rem; }
 .ed-quadro > * { margin-bottom: 1rem; }
+.ed-preset { display: block; max-width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--linha); border-radius: .5rem; background: var(--fundo); color: inherit; }
 .ed-categoria { padding-left: 1rem; }
 .valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .75rem; }
 .ed-final { display: grid; gap: .75rem; }

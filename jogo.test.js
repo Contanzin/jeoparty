@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as j from './jogo.js';
+import { PRESETS } from './public/presets.js';
 
 const quadro = (valores, especiais = 0) => ({
   valores, especiais,
@@ -137,4 +138,37 @@ test('reiniciar mantém pessoas e equipes, zera o resto', () => {
   assert.equal(n.jogadores[0].time, 't2');
   assert.equal(j.comecou(n), false);
   assert.equal(n.vez, null);
+});
+
+test('presets: 6 temas de 5 perguntas, sem repetição, e as regras de palavras valem', () => {
+  const limpo = (t) => t.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+  const vistas = new Set();
+  const regras = {
+    'A resposta contém "cap"': (r) => r.includes('cap'),
+    'A resposta contém "mar"': (r) => r.includes('mar'),
+    'A resposta contém "sol"': (r) => r.includes('sol'),
+    'A resposta é uma letra': (r) => r.length === 1,
+    Palíndromos: (r) => r === [...r].reverse().join(''),
+    'Começa e termina com A': (r) => /^a.*a$/.test(r),
+    'Só usa letras de "FELIZ ANO NOVO"': (r) => {
+      const sobra = [...'felizanonovo'];
+      return [...r].every((l) => sobra.includes(l) && sobra.splice(sobra.indexOf(l), 1));
+    },
+  };
+  let conferidas = 0;
+  for (const p of PRESETS) {
+    assert.equal(p.categorias.length, 6, p.nome);
+    for (const c of p.categorias) {
+      assert.ok(c.nome && c.nome.length <= 40, c.nome);
+      assert.equal(c.perguntas.length, 5, c.nome);
+      if (regras[c.nome]) conferidas++;
+      for (const { pergunta, resposta } of c.perguntas) {
+        assert.ok(pergunta && pergunta.length <= 300 && resposta && resposta.length <= 150, pergunta);
+        assert.ok(!vistas.has(pergunta), pergunta);
+        vistas.add(pergunta);
+        if (regras[c.nome]) assert.ok(regras[c.nome](limpo(resposta)), `${c.nome}: ${resposta}`);
+      }
+    }
+  }
+  assert.equal(conferidas, Object.keys(regras).length);
 });

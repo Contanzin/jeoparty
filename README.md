@@ -5,6 +5,7 @@ Quiz de festa no estilo Jeopardy, para jogar pelo celular ou computador. Uma pes
 - Quadro com temas e valores no aparelho de cada jogador
 - Buzina: quem aperta primeiro responde
 - Hora da Virada: a aposta surpresa escondida no quadro
+- 7 quadros prontos (Ano Novo, famosos do Brasil, jogo de palavras, games e outros), e dá para salvar os seus
 - Até 3 quadros, pergunta final e tempo para responder, tudo editável
 - Individual ou em equipes, e várias salas ao mesmo tempo
 
@@ -66,9 +67,15 @@ Vercel, Netlify, Supabase e Firebase Hosting não servem para este projeto do je
 
 Se cada um estiver em sua casa, façam uma chamada de voz junto.
 
+## Escolher ou criar perguntas
+
+Na sala, abra **Escolher presets e editar perguntas**. Em cada quadro, escolha um preset e clique em **Usar neste quadro**. Dá para mudar qualquer pergunta depois. Para guardar um quadro seu e usar de novo, clique em **Salvar como preset**. No fim, clique em **Salvar tudo**.
+
+Faça isso antes de começar: com a partida em andamento, a troca só vale para a próxima.
+
 ## Bom saber
 
 - Quem cria a sala é reconhecido pelo navegador. Continue no mesmo navegador até o fim.
-- As perguntas editadas ficam salvas no navegador de quem apresenta. As que vêm prontas estão em `perguntas-iniciais.json`.
+- As perguntas editadas ficam salvas no navegador de quem apresenta. Os presets que você cria também. Os que vêm prontos estão em `public/presets.js`.
 - Uma sala parada por 24 horas é apagada.
 - `npm test` testa as regras do jogo.

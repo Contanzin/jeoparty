@@ -5,12 +5,17 @@ import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import * as jogo from './jogo.js';
+import { PRESETS } from './public/presets.js';
 
 const PORTA = Number(process.env.PORT ?? 3000);
 const PASTA = process.env.SALAS ?? 'salas';
 const MAX_SALAS = 200;
 const VALIDADE = 24 * 3_600_000; // sala parada por um dia é apagada
-const INICIAL = JSON.parse(readFileSync(new URL('perguntas-iniciais.json', import.meta.url), 'utf8'));
+const INICIAL = {
+  tempo: 30,
+  quadros: [1, 2].map((n) => ({ valores: [100, 200, 300, 400, 500].map((v) => v * n), especiais: n, categorias: PRESETS[n - 1].categorias })),
+  final: { ativa: true, valor: 2000, categoria: 'Calendário', pergunta: 'Que papa deu nome ao calendário que usamos hoje?', resposta: 'Gregório XIII' },
+};
 
 // ---------- Salas ----------
 // ponytail: um processo só e um arquivo JSON por sala. Para vários servidores ao mesmo tempo, use um banco.

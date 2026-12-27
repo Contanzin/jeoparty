@@ -1,4 +1,5 @@
-import { $, codigo, dinheiro, el, enviar, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto } from './comum.js';
+import { $, codigo, dinheiro, el, enviar, meusPresets, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto } from './comum.js';
+import { PRESETS } from './presets.js';
 
 let ultimo = null;
 
@@ -116,8 +117,66 @@ const vazio = (n) => ({
   categorias: Array.from({ length: 6 }, () => ({ nome: '', perguntas: Array.from({ length: 5 }, () => ({ pergunta: '', resposta: '' })) })),
 });
 
+const texto = (n, c) => n.querySelector(c).value;
+const num = (n, c) => n.querySelector(c).valueAsNumber;
+const lerQuadro = (d) => ({
+  valores: [...d.querySelectorAll('.ed-valor')].map((x) => x.valueAsNumber),
+  especiais: num(d, '.ed-especiais'),
+  categorias: [...d.querySelectorAll('.ed-categoria')].map((c) => ({
+    nome: texto(c, '.ed-nome'),
+    perguntas: [...c.querySelectorAll('.par')].map((p) => ({ pergunta: texto(p, '.ed-pergunta'), resposta: texto(p, '.ed-resposta') })),
+  })),
+});
+
+// Preset = os 6 temas de um quadro. Os valores e as Horas da Virada continuam os do quadro.
+const meus = () => meusPresets.ler() ?? [];
+const opcoes = (lista, tipo) => lista.map((p, i) => el('option', { value: `${tipo}${i}`, textContent: p.nome }));
+const listarPresets = (select) => select.replaceChildren(
+  el('optgroup', { label: 'Prontos' }, ...opcoes(PRESETS, 'p')),
+  ...(meus().length ? [el('optgroup', { label: 'Meus' }, ...opcoes(meus(), 'm'))] : []));
+const guardarPresets = (lista) => {
+  if (!meusPresets.guardar(lista)) return alert('Seu navegador não deixou guardar o preset.');
+  document.querySelectorAll('.ed-preset').forEach((s) => { const antes = s.value; listarPresets(s); s.value = antes; if (!s.value) s.selectedIndex = 0; s.onchange(); });
+  return true;
+};
+const escolherPreset = (i) => {
+  const select = el('select', { className: 'ed-preset' });
+  const doBotao = (b) => b.target.closest('.ed-quadro');
+  const apagar = botao('Apagar preset', () => {
+    const k = Number(select.value.slice(1));
+    if (confirm(`Apagar o preset "${meus()[k].nome}"?`)) guardarPresets(meus().filter((_, j) => j !== k));
+  }, 'discreto');
+  select.onchange = () => { apagar.hidden = select.value[0] !== 'm'; };
+  listarPresets(select);
+  select.onchange();
+  return el('div', { className: 'linha' },
+    el('label', {}, 'Preset de perguntas', select),
+    botao('Usar neste quadro', (ev) => {
+      const { nome, categorias } = (select.value[0] === 'm' ? meus() : PRESETS)[select.value.slice(1)];
+      if (!confirm(`Trocar os temas do quadro ${i + 1} por "${nome}"?`)) return;
+      const antigo = doBotao(ev);
+      const novo = editorQuadro({ ...lerQuadro(antigo), categorias }, i);
+      novo.open = true;
+      novo.querySelector('.ed-preset').value = select.value;
+      novo.querySelector('.ed-preset').onchange();
+      antigo.replaceWith(novo);
+      mudou();
+    }),
+    botao('Salvar como preset', (ev) => {
+      const nome = prompt('Nome do preset:')?.trim().slice(0, 40);
+      if (!nome) return;
+      const lista = meus();
+      const k = lista.findIndex((p) => p.nome.toLowerCase() === nome.toLowerCase());
+      if (k >= 0 && !confirm(`Já existe "${lista[k].nome}". Substituir?`)) return;
+      const novo = { nome, categorias: lerQuadro(doBotao(ev)).categorias };
+      if (guardarPresets(k >= 0 ? lista.with(k, novo) : [...lista, novo])) $('#salvo').textContent = `Preset "${nome}" guardado neste navegador.`;
+    }),
+    apagar);
+};
+
 const editorQuadro = (d, i) => el('details', { className: 'ed-quadro' },
   el('summary', { textContent: `Quadro ${i + 1}` }),
+  escolherPreset(i),
   el('fieldset', { className: 'valores' }, el('legend', { textContent: 'Valor de cada linha' }),
     ...d.valores.map((v, q) => numero(`Linha ${q + 1}`, 'ed-valor', v, 5, 100000))),
   numero('Quantas Horas da Virada escondidas (0 a 6)', 'ed-especiais', d.especiais, 0, 6),
@@ -161,7 +220,7 @@ $('#editor').addEventListener('toggle', () => {
       campo('Resposta', 'ed-resposta', final.resposta, { maxLength: 150 })));
   botoesQuadros();
 });
-$('#campos').addEventListener('input', mudou);
+$('#campos').addEventListener('input', (ev) => { if (!ev.target.matches('.ed-preset')) mudou(); });
 $('#perguntas').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const ruim = ev.target.querySelector('input:invalid, textarea:invalid');
@@ -169,19 +228,10 @@ $('#perguntas').addEventListener('submit', async (ev) => {
     ruim.closest('details').open = true;
     return ruim.reportValidity();
   }
-  const texto = (n, c) => n.querySelector(c).value;
-  const num = (n, c) => n.querySelector(c).valueAsNumber;
   const f = $('.ed-final');
   const config = {
     tempo: num(document, '.ed-tempo'),
-    quadros: [...document.querySelectorAll('.ed-quadro')].map((d) => ({
-      valores: [...d.querySelectorAll('.ed-valor')].map((x) => x.valueAsNumber),
-      especiais: num(d, '.ed-especiais'),
-      categorias: [...d.querySelectorAll('.ed-categoria')].map((c) => ({
-        nome: texto(c, '.ed-nome'),
-        perguntas: [...c.querySelectorAll('.par')].map((p) => ({ pergunta: texto(p, '.ed-pergunta'), resposta: texto(p, '.ed-resposta') })),
-      })),
-    })),
+    quadros: [...document.querySelectorAll('.ed-quadro')].map(lerQuadro),
     final: { ativa: $('#final-ativa').checked, valor: num(f, '.ed-valor-final'), categoria: texto(f, '.ed-nome'), pergunta: texto(f, '.ed-pergunta'), resposta: texto(f, '.ed-resposta') },
   };
   const tarde = ultimo.sala.comecou;
