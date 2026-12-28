@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as j from './jogo.js';
+import { extensaoDe, pedaco } from './midia.js';
 import { PRESETS } from './public/presets.js';
 
 const quadro = (valores, especiais = 0) => ({
@@ -171,4 +172,35 @@ test('presets: 6 temas de 5 perguntas, sem repetição, e as regras de palavras 
     }
   }
   assert.equal(conferidas, Object.keys(regras).length);
+});
+
+test('silhueta: a foto original só chega ao convidado na revelação', () => {
+  const cfg = config();
+  cfg.quadros[0].categorias[0].perguntas[0].midia = { tipo: 'imagem', src: '/midia/ORIGINAL.png', sombra: '/midia/SOMBRA.png' };
+  const { s, ana } = montar(cfg);
+  const ve = (o) => JSON.stringify(j.visao(s, cfg, o).sala);
+  j.darVez(s, ana.id);
+  assert.doesNotMatch(ve({ token: 'tok-ana' }), /ORIGINAL|SOMBRA/);
+  j.abrir(s, 0, 0);
+  assert.match(ve({ token: 'tok-ana' }), /SOMBRA/);
+  assert.doesNotMatch(ve({ token: 'tok-ana' }), /ORIGINAL/);
+  assert.match(ve({ adm: true }), /ORIGINAL/);
+  j.liberar(s);
+  j.revelar(s);
+  assert.match(ve({ token: 'tok-ana' }), /ORIGINAL/);
+});
+
+test('mídia: tipo pelo conteúdo e entrega em pedaços', () => {
+  const b = (s) => Buffer.from(s, 'latin1');
+  assert.equal(extensaoDe(b('\x89PNG....')), 'png');
+  assert.equal(extensaoDe(b('RIFF....WEBP')), 'webp');
+  assert.equal(extensaoDe(b('....ftypM4A ')), 'm4a');
+  assert.equal(extensaoDe(b('....ftypisom')), 'mp4');
+  assert.equal(extensaoDe(b('ID3....')), 'mp3');
+  for (const ruim of ['', '<svg onload=x>', '<html>', '....ftypheic', 'MZ......']) assert.equal(extensaoDe(b(ruim)), null);
+  assert.deepEqual(pedaco('bytes=0-1', 100), [0, 1]);
+  assert.deepEqual(pedaco('bytes=90-', 100), [90, 99]);
+  assert.deepEqual(pedaco('bytes=-10', 100), [90, 99]);
+  assert.equal(pedaco('bytes=100-', 100), false);
+  assert.equal(pedaco(undefined, 100), null);
 });

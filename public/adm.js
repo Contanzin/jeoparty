@@ -1,4 +1,5 @@
 import { $, codigo, dinheiro, el, enviar, meusPresets, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto } from './comum.js';
+import { editorMidia, mostrarMidia, pausarTudo } from './midia.js';
 import { PRESETS } from './presets.js';
 
 let ultimo = null;
@@ -67,6 +68,9 @@ ouvir((v) => {
   susto(sala);
   relogio(sala.restam);
 
+  // Fora do painel da pergunta: a música não recomeça quando a tela muda de fase.
+  pintar($('#midia'), sala.atual?.midia ?? null, mostrarMidia);
+  if (sala.atual?.fase === 'respondendo') pausarTudo();
   pintar($('#jogo'), {
     fim: sala.fim, atual: sala.atual, vez: sala.vez, rodada: sala.rodada, total: sala.totalRodadas, proximo: sala.proximo,
     quadro: { valores: sala.valores, categorias: sala.categorias, especiais: sala.especiais, podeEscolher: !!sala.vez },
@@ -124,7 +128,7 @@ const lerQuadro = (d) => ({
   especiais: num(d, '.ed-especiais'),
   categorias: [...d.querySelectorAll('.ed-categoria')].map((c) => ({
     nome: texto(c, '.ed-nome'),
-    perguntas: [...c.querySelectorAll('.par')].map((p) => ({ pergunta: texto(p, '.ed-pergunta'), resposta: texto(p, '.ed-resposta') })),
+    perguntas: [...c.querySelectorAll('.par')].map((p) => ({ pergunta: texto(p, '.ed-pergunta'), resposta: texto(p, '.ed-resposta'), midia: p.midia })),
   })),
 });
 
@@ -174,6 +178,12 @@ const escolherPreset = (i) => {
     apagar);
 };
 
+const comMidia = (bloco, midia) => {
+  bloco.midia = midia;
+  bloco.append(editorMidia(bloco, mudou));
+  return bloco;
+};
+
 const editorQuadro = (d, i) => el('details', { className: 'ed-quadro' },
   el('summary', { textContent: `Quadro ${i + 1}` }),
   escolherPreset(i),
@@ -183,9 +193,9 @@ const editorQuadro = (d, i) => el('details', { className: 'ed-quadro' },
   ...d.categorias.map((c, k) => el('details', { className: 'ed-categoria' },
     el('summary', { textContent: `Tema ${k + 1}: ${c.nome || 'vazio'}` }),
     campo('Nome do tema', 'ed-nome', c.nome, { maxLength: 40 }),
-    ...c.perguntas.map((p, q) => el('div', { className: 'par' },
+    ...c.perguntas.map((p, q) => comMidia(el('div', { className: 'par' },
       campo(`Pergunta ${q + 1}`, 'ed-pergunta', p.pergunta, { maxLength: 300 }, 'textarea'),
-      campo('Resposta', 'ed-resposta', p.resposta, { maxLength: 150 }))))));
+      campo('Resposta', 'ed-resposta', p.resposta, { maxLength: 150 })), p.midia)))));
 
 const mudou = () => { $('#salvo').textContent = 'Alterações não salvas'; };
 const botoesQuadros = () => {
@@ -212,15 +222,15 @@ $('#editor').addEventListener('toggle', () => {
         $('#quadros').lastElementChild.remove();
         botoesQuadros(); mudou();
       } })),
-    el('fieldset', { className: 'ed-final' }, el('legend', { textContent: 'Pergunta final' }),
+    comMidia(el('fieldset', { className: 'ed-final' }, el('legend', { textContent: 'Pergunta final' }),
       el('label', { className: 'opcao' }, el('input', { type: 'checkbox', id: 'final-ativa', checked: final.ativa }), 'Terminar com uma pergunta final'),
       numero('Valor', 'ed-valor-final', final.valor, 5, 100000),
       campo('Tema', 'ed-nome', final.categoria, { maxLength: 40 }),
       campo('Pergunta', 'ed-pergunta', final.pergunta, { maxLength: 300 }, 'textarea'),
-      campo('Resposta', 'ed-resposta', final.resposta, { maxLength: 150 })));
+      campo('Resposta', 'ed-resposta', final.resposta, { maxLength: 150 })), final.midia));
   botoesQuadros();
 });
-$('#campos').addEventListener('input', (ev) => { if (!ev.target.matches('.ed-preset')) mudou(); });
+$('#campos').addEventListener('input', (ev) => { if (!ev.target.matches('.ed-preset, .ed-livre')) mudou(); });
 $('#perguntas').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const ruim = ev.target.querySelector('input:invalid, textarea:invalid');
@@ -232,7 +242,7 @@ $('#perguntas').addEventListener('submit', async (ev) => {
   const config = {
     tempo: num(document, '.ed-tempo'),
     quadros: [...document.querySelectorAll('.ed-quadro')].map(lerQuadro),
-    final: { ativa: $('#final-ativa').checked, valor: num(f, '.ed-valor-final'), categoria: texto(f, '.ed-nome'), pergunta: texto(f, '.ed-pergunta'), resposta: texto(f, '.ed-resposta') },
+    final: { ativa: $('#final-ativa').checked, valor: num(f, '.ed-valor-final'), categoria: texto(f, '.ed-nome'), pergunta: texto(f, '.ed-pergunta'), resposta: texto(f, '.ed-resposta'), midia: f.midia },
   };
   const tarde = ultimo.sala.comecou;
   if (!(await agir('salvarConfig', { config }))) return;

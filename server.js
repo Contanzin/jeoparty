@@ -1,14 +1,18 @@
 import { createServer } from 'node:http';
-import { randomBytes, randomInt } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import * as jogo from './jogo.js';
+import { TIPOS_MIDIA, extensaoDe, pedaco } from './midia.js';
 import { PRESETS } from './public/presets.js';
 
 const PORTA = Number(process.env.PORT ?? 3000);
 const PASTA = process.env.SALAS ?? 'salas';
+const PASTA_MIDIA = process.env.MIDIA ?? 'midia';
+const MAX_ARQUIVO = 50_000_000;
+const MAX_MIDIA = 2_000_000_000; // tudo o que cabe na pasta de mídia
 const MAX_SALAS = 200;
 const VALIDADE = 24 * 3_600_000; // sala parada por um dia é apagada
 const INICIAL = {
@@ -24,6 +28,7 @@ const naMemoria = (r) => Object.assign(r, { v: Date.now(), espera: new Set() });
 const arquivo = (codigo) => join(PASTA, `${codigo}.json`);
 
 mkdirSync(PASTA, { recursive: true });
+mkdirSync(PASTA_MIDIA, { recursive: true });
 for (const nome of readdirSync(PASTA).filter((n) => /^[A-Z]{4}\.json$/.test(n))) {
   const r = naMemoria(JSON.parse(readFileSync(join(PASTA, nome), 'utf8')));
   salas.set(r.codigo, r);
@@ -65,6 +70,17 @@ const dinheiro = z.int().min(5).max(100_000);
 const casa = { c: z.int().min(0).max(5), q: z.int().min(0).max(4) };
 const aposta = { valor: z.int().min(1).max(10_000_000) };
 
+// Só arquivos enviados para cá ou trechos do catálogo da Apple: nada de endereço qualquer na tela dos convidados.
+const foto = z.string().regex(/^\/midia\/[0-9a-f]{64}\.(png|jpg|webp|gif)$/);
+const segundo = z.number().min(0).max(36_000).optional();
+const Midia = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('imagem'), src: foto, sombra: foto.nullable() }),
+  z.strictObject({
+    tipo: z.enum(['audio', 'video']), inicio: segundo, fim: segundo,
+    src: z.string().max(500).regex(/^(\/midia\/[0-9a-f]{64}\.(mp4|webm|mp3|m4a|ogg|wav)|https:\/\/(audio|video)-ssl\.itunes\.apple\.com\/[\w.\/%-]+)$/),
+  }),
+]).optional();
+
 const Config = z.strictObject({
   tempo: z.int().min(5).max(300),
   quadros: z.array(z.strictObject({
@@ -72,10 +88,10 @@ const Config = z.strictObject({
     especiais: z.int().min(0).max(6),
     categorias: z.array(z.strictObject({
       nome: texto(40),
-      perguntas: z.array(z.strictObject({ pergunta: texto(300), resposta: texto(150) })).length(5),
+      perguntas: z.array(z.strictObject({ pergunta: texto(300), resposta: texto(150), midia: Midia })).length(5),
     })).length(6),
   })).min(1).max(3),
-  final: z.strictObject({ ativa: z.boolean(), valor: dinheiro, categoria: texto(40), pergunta: texto(300), resposta: texto(150) }),
+  final: z.strictObject({ ativa: z.boolean(), valor: dinheiro, categoria: texto(40), pergunta: texto(300), resposta: texto(150), midia: Midia }),
 });
 const Criar = z.strictObject({ modo: z.enum(['individual', 'equipes']), times: z.array(nome).max(6), config: Config.nullable() })
   .refine((s) => s.modo === 'individual' || s.times.length >= 2, 'Informe pelo menos duas equipes.')
@@ -138,16 +154,22 @@ class Http extends Error {
 // Cada navegador recebe um código aleatório. É ele que diz quem criou a sala e quem é cada jogador, sem senha.
 const tokenDe = (req) => req.headers.cookie?.match(/(?:^|;\s*)id=([\w-]{43})(?:;|$)/)?.[1] ?? null;
 
-async function corpo(req, esquema) {
-  if (!req.headers['content-type']?.startsWith('application/json')) throw new Http(415, 'Formato inválido.');
+async function receber(req, tipo, max) {
+  if (!req.headers['content-type']?.startsWith(tipo)) throw new Http(415, 'Formato inválido.');
+  if (Number(req.headers['content-length']) > max) throw new Http(413, 'Conteúdo grande demais.');
   const partes = [];
   let tamanho = 0;
   for await (const p of req) {
-    if ((tamanho += p.length) > 500_000) throw new Http(413, 'Conteúdo grande demais.');
+    if ((tamanho += p.length) > max) throw new Http(413, 'Conteúdo grande demais.');
     partes.push(p);
   }
+  return Buffer.concat(partes);
+}
+
+async function corpo(req, esquema) {
+  const bruto = await receber(req, 'application/json', 500_000);
   let dados;
-  try { dados = JSON.parse(Buffer.concat(partes)); } catch { throw new Http(400, 'Formato inválido.'); }
+  try { dados = JSON.parse(bruto); } catch { throw new Http(400, 'Formato inválido.'); }
   const r = esquema.safeParse(dados);
   if (!r.success) {
     const i = r.error.issues[0];
@@ -187,6 +209,20 @@ const rotas = {
     if (r.dono !== token) throw new Http(403, 'Só quem criou a sala pode fazer isso.');
     acoesAdm[d.acao](r, d);
     mudou(r);
+  },
+  async '/api/midia'(req, url, token) {
+    if (salaDe(url).dono !== token) throw new Http(403, 'Só quem criou a sala pode fazer isso.');
+    const dados = await receber(req, 'application/octet-stream', MAX_ARQUIVO);
+    const ext = extensaoDe(dados);
+    if (!ext) throw new Http(415, 'Esse formato não funciona. Use PNG, JPG, MP4, WebM, MP3, M4A, OGG ou WAV.');
+    const nomeArquivo = `${createHash('sha256').update(dados).digest('hex')}.${ext}`; // mesmo arquivo, mesmo nome: não duplica
+    const caminho = join(PASTA_MIDIA, nomeArquivo);
+    if (!existsSync(caminho)) {
+      const usado = readdirSync(PASTA_MIDIA).reduce((s, n) => s + statSync(join(PASTA_MIDIA, n)).size, 0);
+      if (usado + dados.length > MAX_MIDIA) throw new Http(507, 'A pasta "midia" do servidor está cheia. Apague arquivos antigos dela.');
+      writeFileSync(caminho, dados);
+    }
+    return { src: `/midia/${nomeArquivo}`, tipo: { image: 'imagem', video: 'video', audio: 'audio' }[TIPOS_MIDIA[ext].split('/')[0]] };
   },
   async '/api/apagar'(req, url, token) {
     await corpo(req, z.strictObject({}));
@@ -243,8 +279,25 @@ const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=
 const arquivos = new Map(readdirSync(new URL('public/', import.meta.url)).map((n) =>
   [`/${n}`, { tipo: TIPOS[n.split('.').at(-1)], dados: readFileSync(new URL(`public/${n}`, import.meta.url)) }]));
 
+function entregarMidia(req, res, nomeArquivo) {
+  const caminho = join(PASTA_MIDIA, nomeArquivo);
+  const tamanho = statSync(caminho, { throwIfNoEntry: false })?.size;
+  if (!tamanho) throw new Http(404, 'Arquivo não encontrado.');
+  const p = pedaco(req.headers.range, tamanho);
+  if (p === false) return res.writeHead(416, { 'Content-Range': `bytes */${tamanho}` }).end();
+  const [start, end] = p ?? [0, tamanho - 1];
+  res.writeHead(p ? 206 : 200, {
+    'Content-Type': TIPOS_MIDIA[nomeArquivo.split('.')[1]], 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes',
+    'Cache-Control': 'private, max-age=31536000, immutable', ...(p && { 'Content-Range': `bytes ${start}-${end}/${tamanho}` }),
+  });
+  const leitura = createReadStream(caminho, { start, end });
+  leitura.on('error', () => res.destroy());
+  res.on('close', () => leitura.destroy());
+  leitura.pipe(res);
+}
+
 createServer(async (req, res) => {
-  res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; media-src 'self' https://audio-ssl.itunes.apple.com https://video-ssl.itunes.apple.com; connect-src 'self' https://itunes.apple.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
   res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
     const url = new URL(req.url, 'http://interno');
@@ -254,6 +307,8 @@ createServer(async (req, res) => {
       json(res, 200, (await rotas[url.pathname](req, url, token)) ?? {});
     } else if (req.method === 'GET' && url.pathname === '/estado') {
       estado(req, res, url, token);
+    } else if (req.method === 'GET' && /^\/midia\/[0-9a-f]{64}\.\w{3,4}$/.test(url.pathname)) {
+      entregarMidia(req, res, url.pathname.slice(7));
     } else if (req.method === 'GET') {
       const codigo = url.pathname.slice(1).toUpperCase();
       const pagina = url.pathname === '/' ? '/inicio.html'

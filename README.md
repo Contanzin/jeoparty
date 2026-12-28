@@ -6,6 +6,7 @@ Quiz de festa no estilo Jeopardy, para jogar pelo celular ou computador. Uma pes
 - Buzina: quem aperta primeiro responde
 - Hora da Virada: a aposta surpresa escondida no quadro
 - 7 quadros prontos (Ano Novo, famosos do Brasil, jogo de palavras, games e outros), e dá para salvar os seus
+- Perguntas com foto, vídeo ou música, e silhueta no estilo "Quem é esse Pokémon?"
 - Até 3 quadros, pergunta final e tempo para responder, tudo editável
 - Individual ou em equipes, e várias salas ao mesmo tempo
 
@@ -72,6 +73,18 @@ Se cada um estiver em sua casa, façam uma chamada de voz junto.
 Na sala, abra **Escolher presets e editar perguntas**. Em cada quadro, escolha um preset e clique em **Usar neste quadro**. Dá para mudar qualquer pergunta depois. Para guardar um quadro seu e usar de novo, clique em **Salvar como preset**. No fim, clique em **Salvar tudo**.
 
 Faça isso antes de começar: com a partida em andamento, a troca só vale para a próxima.
+
+### Foto, vídeo e música
+
+Embaixo de cada pergunta, abra **Adicionar foto, vídeo ou música**:
+
+- **Do seu aparelho:** foto (PNG, JPG), vídeo (MP4, WebM) ou áudio (MP3, M4A, OGG, WAV) de até 50 MB. Em vídeo e áudio, dá para escolher em que segundo começa e para.
+- **Buscar:** trechos de 30 segundos de músicas e clipes, direto do catálogo da Apple. É grátis e não precisa de conta nem chave. Precisa de internet.
+- **Silhueta:** com uma foto de fundo transparente, marque **Mostrar só a silhueta até revelar**. Se a foto tem fundo, remova antes (no Paint do Windows 11: **Remover plano de fundo**) e salve em PNG.
+
+Os arquivos enviados ficam na pasta `midia` do servidor, e os presets guardam só o endereço deles: não apague a pasta se quiser usá-los de novo. No plano grátis do Render, eles somem quando o site dorme ou reinicia.
+
+Os trechos da Apple são prévias para divulgar as músicas. Em uso público ou comercial, confira os termos dela. Use só fotos e vídeos que você pode mostrar.
 
 ## Bom saber
 

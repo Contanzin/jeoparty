@@ -1,4 +1,5 @@
 import { $, dinheiro, el, enviar, ouvir, pintar, placar, quadro, quemFala, relogio, susto } from './comum.js';
+import { mostrarMidia, pausarTudo } from './midia.js';
 
 const tentar = (acao, dados) => {
   $('#falha').textContent = '';
@@ -64,11 +65,15 @@ ouvir((estado) => {
     sala.fim ? { fim: ranking }
     : !a ? { valores: sala.valores, categorias: sala.categorias, podeEscolher: minhaVez }
     : a.fase === 'aposta' ? { aposta: a, souEu }
-    : { pergunta: { ...a, fase: null, quem: null } },
+    : { pergunta: { ...a, fase: null, quem: null, midia: null } },
     (d) => d.fim ? final(d.fim)
       : d.aposta ? aposta(d.aposta, d.souEu)
       : d.pergunta ? pergunta(d.pergunta)
       : quadro(d, (c, q) => tentar('escolher', { c, q })));
+
+  // Fora do palco: a música não recomeça quando a tela muda de fase.
+  pintar($('#midia'), a?.midia ?? null, (m) => [mostrarMidia(m), m && m.tipo !== 'imagem' ? el('p', { className: 'miudo', textContent: 'Aperte para tocar no seu aparelho. Se estão todos juntos, basta o som de quem apresenta.' }) : []].flat());
+  if (a?.fase === 'respondendo') pausarTudo();
 
   const texto =
     sala.fim ? 'Fim de jogo!'

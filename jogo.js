@@ -196,6 +196,10 @@ export function ajustar(sala, id, delta) {
   alvo.pontos += delta;
 }
 
+// Antes de revelar, o convidado recebe só a silhueta; o endereço da foto original não sai daqui.
+const midiaVisivel = (m, tudo) =>
+  tudo || !m.sombra ? m : { tipo: m.tipo, src: m.sombra, escondida: true };
+
 // O que cada tela pode ver. Tokens nunca saem daqui. Respostas e casas de aposta só vão para o adm.
 export function visao(sala, config, { adm = false, token = null } = {}) {
   const v = { adm, sala: null, eu: null, ...(adm && { config }) };
@@ -231,6 +235,7 @@ export function visao(sala, config, { adm = false, token = null } = {}) {
       ...(a.fase === 'aposta' && { min: APOSTA_MINIMA, max: apostaMaxima(sala) }),
       ...((adm || a.fase !== 'aposta') && { pergunta: casa.pergunta }), // aposta às cegas, só pelo tema
       ...((adm || a.fase === 'revelado') && { resposta: casa.resposta }),
+      ...(casa.midia && (adm || a.fase !== 'aposta') && { midia: midiaVisivel(casa.midia, adm || a.fase === 'revelado') }),
     },
     ...(adm && { especiais: sala.especiais[sala.rodada], proximo: proximo(sala), comecou: comecou(sala) }),
   };

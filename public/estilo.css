@@ -63,6 +63,19 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 #tempo { justify-self: center; text-align: center; font: 700 2.6rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
 #tempo.acabando { color: #ff8a70; }
 
+/* Foto, vídeo e música */
+.midia { display: grid; justify-items: center; width: fit-content; max-width: 100%; margin: 0 auto; }
+.midia > * { grid-area: 1 / 1; max-width: 100%; }
+.midia img, .midia video { max-height: 30vh; border-radius: .5rem; }
+.midia audio { width: min(100%, 24rem); }
+.quem { padding: 1rem; border-radius: .75rem; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--fogo) 0 12deg, #ff7a4d 12deg 24deg); }
+.surge { animation: surge .9s .25s both; }
+@keyframes surge { from { opacity: 0; } 40% { opacity: 1; filter: brightness(4); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .surge { animation: none; } }
+#midia:empty { display: none; }
+#midia:not(:empty) ~ #buzina { width: min(48vw, 12rem); font-size: 1.8rem; } /* cabe na tela junto com a foto */
+#midia .miudo { text-align: center; margin-top: .5rem; }
+
 /* Quadro: no celular, uma linha por tema; na tela larga, uma coluna por tema */
 .quadro { display: grid; gap: .9rem; width: 100%; }
 .quadro section { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
@@ -122,9 +135,19 @@ summary { min-height: 2.75rem; padding: .6rem 0; cursor: pointer; font-weight: 7
 .ed-quadro { padding: 0 1rem; border: 1px solid var(--linha); border-radius: .5rem; margin-bottom: .75rem; }
 .ed-quadro > * { margin-bottom: 1rem; }
 .ed-preset { display: block; max-width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--linha); border-radius: .5rem; background: var(--fundo); color: inherit; }
+.ed-midia { grid-column: 1 / -1; display: grid; justify-items: start; gap: .5rem; min-width: 0; padding-bottom: .75rem; border-bottom: 1px solid var(--linha); }
+.ed-midia .midia { margin: 0; }
+.ed-midia .midia img, .ed-midia .midia video { max-height: 9rem; }
+.ed-midia details { display: grid; }
+.ed-midia label { min-width: 0; }
+.ed-midia .linha { margin-top: .5rem; align-items: end; }
+.ed-midia select { min-height: 2.75rem; padding: .5rem; border: 1px solid var(--linha); border-radius: .5rem; background: var(--fundo); color: inherit; }
+.achados { margin: .5rem 0 0; padding: 0; list-style: none; }
+.achados li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .4rem 0; }
+.achados span { flex: 1 1 12rem; }
 .ed-categoria { padding-left: 1rem; }
 .valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .75rem; }
 .ed-final { display: grid; gap: .75rem; }
 #campos legend { padding-bottom: .5rem; font-weight: 700; }
 .par { display: grid; grid-template-columns: 2fr 1fr; gap: .75rem; margin-top: .75rem; }
-@media (max-width: 40rem) { .par { grid-template-columns: 1fr; } }
+@media (max-width: 40rem) { .par { grid-template-columns: minmax(0, 1fr); } }
