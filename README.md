@@ -7,6 +7,8 @@ Quiz de festa no estilo Jeopardy, para jogar pelo celular ou computador. Uma pes
 - Hora da Virada: a aposta surpresa escondida no quadro
 - 7 quadros prontos (Ano Novo, famosos do Brasil, jogo de palavras, games e outros), e dá para salvar os seus
 - Perguntas com foto, vídeo ou música, e silhueta no estilo "Quem é esse Pokémon?"
+- Sons de buzina, certo e errado em todos os aparelhos
+- Modo apresentação: uma tela sem as respostas, para compartilhar ou projetar
 - Até 3 quadros, pergunta final e tempo para responder, tudo editável
 - Individual ou em equipes, e várias salas ao mesmo tempo
 
@@ -68,6 +70,23 @@ Vercel, Netlify, Supabase e Firebase Hosting não servem para este projeto do je
 
 Se cada um estiver em sua casa, façam uma chamada de voz junto.
 
+### Buzina já liberada
+
+Normalmente você lê a pergunta e só então libera a buzina. Marque **Buzina já liberada** no painel para deixar todo mundo buzinar assim que a pergunta abrir. Dá para ligar e desligar no meio da partida. A Hora da Virada não muda, porque só uma pessoa responde.
+
+### Modo apresentação
+
+Clique em **Abrir modo apresentação**. Abre outra aba sem as respostas, boa para compartilhar a tela. Dá para comandar o jogo por ela.
+
+- **Um monitor:** compartilhe essa aba e jogue por ela. As respostas ficam no painel, na outra aba.
+- **Dois monitores:** compartilhe só a apresentação, deixe o painel com as respostas no outro e, se quiser, clique em **Esconder botões do jogo**.
+
+Compartilhe a aba ou a janela da apresentação, não a tela inteira, para o painel não aparecer sem querer.
+
+### Sons
+
+O som só toca depois que a pessoa toca na página uma vez; entrar no jogo já conta. Cada aparelho tem o botão **Som ligado**. No iPhone, a chave de silencioso pode calar os sons.
+
 ## Escolher ou criar perguntas
 
 Na sala, abra **Escolher presets e editar perguntas**. Em cada quadro, escolha um preset e clique em **Usar neste quadro**. Dá para mudar qualquer pergunta depois. Para guardar um quadro seu e usar de novo, clique em **Salvar como preset**. No fim, clique em **Salvar tudo**.
@@ -92,3 +111,8 @@ Os trechos da Apple são prévias para divulgar as músicas. Em uso público ou 
 - As perguntas editadas ficam salvas no navegador de quem apresenta. Os presets que você cria também. Os que vêm prontos estão em `public/presets.js`.
 - Uma sala parada por 24 horas é apagada.
 - `npm test` testa as regras do jogo.
+
+## Créditos
+
+- Sons: [Buzz Grid Sounds](https://opengameart.org/content/buzz-grid-sounds), domínio público (CC0).
+- Fonte dos títulos: [Big Shoulders](https://github.com/xotypeco/big_shoulders), licença OFL, em `public/titulo-licenca.txt`.

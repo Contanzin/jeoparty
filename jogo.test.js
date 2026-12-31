@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import * as j from './jogo.js';
 import { extensaoDe, pedaco } from './midia.js';
 import { PRESETS } from './public/presets.js';
@@ -203,4 +208,60 @@ test('mídia: tipo pelo conteúdo e entrega em pedaços', () => {
   assert.deepEqual(pedaco('bytes=-10', 100), [90, 99]);
   assert.equal(pedaco('bytes=100-', 100), false);
   assert.equal(pedaco(undefined, 100), null);
+});
+
+test('buzina livre: abre sem leitura, vale na final, não muda a Hora da Virada e fica na próxima partida', () => {
+  const { s, ana } = montar(config(1));
+  s.especiais[0] = ['0-0'];
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 1);
+  assert.equal(s.atual.fase, 'lendo');
+  j.definirBuzina(s, true); // ligar no meio da leitura já abre
+  assert.equal(s.atual.fase, 'aberto');
+  j.cancelar(s); // escolheu errado e ninguém tentou
+  j.abrir(s, 0, 1);
+  j.buzinar(s, ana);
+  assert.throws(() => j.cancelar(s), /voltar/);
+  j.julgar(s, ana.id, false);
+  assert.throws(() => j.cancelar(s), /voltar/); // já valeu dinheiro
+  j.revelar(s);
+  j.fechar(s);
+  j.abrir(s, 0, 0);
+  assert.equal(s.atual.fase, 'aposta');
+  j.apostar(s, 100);
+  assert.equal(s.atual.fase, 'lendo');
+  j.cancelar(s);
+  j.avancar(s, 'quadro', 0);
+  j.avancar(s, 'final', 1);
+  assert.equal(s.atual.fase, 'aberto');
+  assert.equal(j.reiniciar(s, config()).buzinaLivre, true);
+});
+
+test('certo e errado chegam a todas as telas, um aviso por julgamento', () => {
+  const { s, ana, bia } = montar();
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 1);
+  j.liberar(s);
+  assert.equal(j.visao(s, null).sala.veredito, null);
+  j.buzinar(s, ana);
+  j.julgar(s, ana.id, false);
+  const v1 = j.visao(s, null).sala.veredito;
+  assert.deepEqual({ ...v1, id: 0 }, { id: 0, certo: false, valor: 200, nome: 'Ana', time: null });
+  j.buzinar(s, bia);
+  j.julgar(s, bia.id, true);
+  const v2 = j.visao(s, null).sala.veredito;
+  assert.ok(v2.certo && v2.id !== v1.id);
+});
+
+test('servidor liga mesmo com sala vencida guardada, e a apaga', async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'jeoparty-'));
+  const velha = join(pasta, 'ABCD.json');
+  writeFileSync(velha, JSON.stringify({ codigo: 'ABCD', dono: 'x', config: config(), sala: j.novaSala('individual', [], config()), visto: 0 }));
+  const p = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '0', SALAS: pasta, MIDIA: join(pasta, 'midia') } });
+  const [saida] = await Promise.race([once(p.stdout, 'data'), once(p, 'exit').then(() => ['caiu'])]);
+  assert.match(String(saida), /no ar/);
+  assert.equal(existsSync(velha), false);
+  p.kill();
+  await once(p, 'exit');
+  rmSync(pasta, { recursive: true });
 });

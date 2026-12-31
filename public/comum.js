@@ -1,3 +1,5 @@
+import { tocar } from './sons.js';
+
 // Cria elementos sempre com texto puro: nome de convidado nunca vira HTML.
 export function el(tag, props = {}, ...filhos) {
   const n = Object.assign(document.createElement(tag), props);
@@ -15,8 +17,8 @@ export function pintar(alvo, dados, desenhar) {
   alvo.replaceChildren(...[desenhar(dados)].flat());
 }
 
-// A sala é o código no endereço: site.com/ABCD
-export const codigo = location.pathname.slice(1).toUpperCase();
+// A sala é o código no endereço: site.com/ABCD ou site.com/ABCD/tela
+export const codigo = location.pathname.split('/')[1].toUpperCase();
 
 export async function enviar(rota, dados = {}) {
   let r;
@@ -32,14 +34,14 @@ export async function enviar(rota, dados = {}) {
 
 // Fica perguntando ao servidor se algo mudou; ele só responde quando muda. Se a conexão cair, volta sozinho.
 // Chama aoMudar(null) quando a sala não existe ou terminou.
-export async function ouvir(aoMudar) {
+export async function ouvir(aoMudar, extra = '') {
   const aviso = document.body.appendChild(el('p', { className: 'queda', hidden: true, textContent: 'Reconectando…' }));
   aviso.setAttribute('role', 'status');
   let v = '';
   for (;;) {
     let dados;
     try {
-      const r = await fetch(`/estado?sala=${codigo}&v=${v}`, { signal: AbortSignal.timeout(30_000) });
+      const r = await fetch(`/estado?sala=${codigo}&v=${v}${extra}`, { signal: AbortSignal.timeout(30_000) });
       if (r.status === 404) { aviso.hidden = true; return aoMudar(null); }
       if (!r.ok) throw new Error(r.status);
       aviso.hidden = true;
@@ -70,9 +72,11 @@ export const quemFala = (q) => (q.time ? `${q.nome} (${q.time})` : q.nome);
 
 export const dinheiro = (v) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('pt-BR')}`;
 
+let montado = null; // a entrada animada só acontece uma vez por quadro
+
 // O mesmo quadro para jogador e adm: em colunas na tela larga, em linhas por tema no celular.
-export const quadro = ({ valores, categorias, podeEscolher, especiais = [] }, aoEscolher) =>
-  el('div', { className: 'quadro' }, ...categorias.flatMap((cat, c) =>
+export const quadro = ({ valores, categorias, podeEscolher, rodada, especiais = [] }, aoEscolher) => {
+  const n = el('div', { className: `quadro${montado === rodada ? '' : ' monta'}` }, ...categorias.flatMap((cat, c) =>
     cat.casas.every((x) => x === 'vazia') ? [] : [el('section', {},
       el('h2', { textContent: cat.nome }),
       ...cat.casas.map((casa, q) => {
@@ -83,8 +87,12 @@ export const quadro = ({ valores, categorias, podeEscolher, especiais = [] }, ao
           onclick: () => aoEscolher(c, q),
         });
         b.setAttribute('aria-label', `${cat.nome}, ${dinheiro(valores[q])}${casa === 'livre' ? '' : ', já usada'}${especial ? ', aposta surpresa' : ''}`);
+        b.style.setProperty('--i', c + q);
         return b;
       }))]));
+  montado = rodada;
+  return n;
+};
 
 // O servidor manda quanto falta (não a hora), então relógio errado no celular não atrapalha.
 let ateQuando = null;
@@ -115,4 +123,20 @@ export function susto(sala) {
     setTimeout(() => s.remove(), 2800);
   }
   faseAnterior = fase;
+}
+
+// Certo ou errado: som e aviso em todos os aparelhos, uma vez por julgamento e nunca ao recarregar a página.
+let ultimoVeredito;
+export function veredito(sala) {
+  const v = sala.veredito;
+  const novo = v && ultimoVeredito !== undefined && v.id !== ultimoVeredito;
+  ultimoVeredito = v?.id ?? null;
+  if (!novo) return;
+  tocar(v.certo ? 'certo' : 'errado');
+  document.querySelector('.veredito')?.remove();
+  const n = el('div', { className: `veredito ${v.certo ? 'acertou' : 'errou'}` },
+    el('p', {}, el('strong', { textContent: v.certo ? 'Certo!' : 'Errado!' }), el('span', { textContent: `${quemFala(v)} ${v.certo ? '+' : '−'}${dinheiro(v.valor)}` })));
+  n.setAttribute('role', 'status');
+  document.body.append(n);
+  setTimeout(() => n.remove(), 1900);
 }

@@ -1,23 +1,10 @@
-import { $, codigo, dinheiro, el, enviar, meusPresets, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto } from './comum.js';
+import { $, codigo, dinheiro, el, enviar, meusPresets, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto, veredito } from './comum.js';
+import { acoesDaPergunta, agir, botao, botaoAvancar, botaoSortear, tentar } from './controles.js';
 import { editorMidia, mostrarMidia, pausarTudo } from './midia.js';
 import { PRESETS } from './presets.js';
+import { botaoSom, ligarSom } from './sons.js';
 
 let ultimo = null;
-
-const tentar = async (fn) => {
-  $('#erro').textContent = '';
-  try { await fn(); return true; } catch (e) { $('#erro').textContent = e.message; return false; }
-};
-const agir = (acao, dados = {}) => tentar(() => enviar('adm', { acao, ...dados }));
-const botao = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
-
-const apostaPorVoz = (a) => {
-  const valor = el('input', { type: 'number', min: a.min, max: a.max, required: true });
-  const form = el('form', { className: 'linha' },
-    el('label', {}, `Se a pessoa falar a aposta, digite aqui (${dinheiro(a.min)} a ${dinheiro(a.max)})`, valor), el('button', { textContent: 'Apostar por ela' }));
-  form.onsubmit = (ev) => { ev.preventDefault(); agir('apostar', { valor: valor.valueAsNumber }); };
-  return form;
-};
 
 const atual = (a) => el('div', { className: 'carta' },
   el('p', { className: 'miudo', textContent: `${a.final ? 'Pergunta final: ' : ''}${a.categoria}${a.valor === null ? '' : `, ${a.especial ? 'aposta de ' : ''}${dinheiro(a.valor)}`}` }),
@@ -26,21 +13,7 @@ const atual = (a) => el('div', { className: 'carta' },
   el('p', { className: 'gabarito', textContent: `Resposta: ${a.resposta || '(não preenchida)'}` }),
   a.fase === 'respondendo' ? el('p', { className: 'vez', textContent: `${quemFala(a.quem)} está respondendo` }) : null,
   a.fase === 'aberto' ? el('p', { textContent: 'Buzina liberada. Esperando alguém apertar.' }) : null,
-  el('div', { className: 'acoes' }, ...{
-    aposta: () => [apostaPorVoz(a), botao('Voltar sem gastar', () => agir('cancelar'))],
-    lendo: () => [botao(a.especial ? 'Já li: iniciar o tempo' : 'Já li: liberar buzina', () => agir('liberar'), 'principal'), botao('Voltar sem gastar', () => agir('cancelar'))],
-    aberto: () => [botao('Ninguém sabe: revelar', () => agir('revelar'), 'principal')],
-    respondendo: () => [
-      botao(`Certo, +${dinheiro(a.valor)}`, () => agir('julgar', { id: a.quem.id, certo: true }), 'principal'),
-      botao(`Errado, −${dinheiro(a.valor)}`, () => agir('julgar', { id: a.quem.id, certo: false }), 'errado')],
-    revelado: () => [botao(a.final ? 'Mostrar resultado' : 'Voltar ao quadro', () => agir('fechar'), 'principal')],
-  }[a.fase]()));
-
-const PROXIMO = {
-  quadro: ['Ir para o próximo quadro', 'Ir para o próximo quadro? As perguntas que sobraram neste ficam de fora.'],
-  final: ['Ir para a pergunta final', 'Ir para a pergunta final? As perguntas que sobraram ficam de fora.'],
-  fim: ['Encerrar e mostrar resultado', 'Encerrar o jogo e mostrar o resultado?'],
-};
+  el('div', { className: 'acoes' }, ...acoesDaPergunta(a)));
 
 const copiar = async (campo, b) => {
   campo.select();
@@ -52,6 +25,10 @@ const copiar = async (campo, b) => {
 };
 
 $('#codigo').textContent = codigo;
+$('#apresentar').href = `/${codigo}/tela`;
+$('#apresentar').addEventListener('click', () => ligarSom(false)); // senão o som sai dobrado no mesmo computador
+botaoSom($('#som'));
+$('#livre').addEventListener('change', async (ev) => { if (!(await agir('buzinaLivre', { livre: ev.target.checked }))) ev.target.checked = !ev.target.checked; });
 ouvir((v) => {
   if (v && !v.adm) return location.reload(); // o cookie mudou: vira jogador
   ultimo = v;
@@ -65,26 +42,26 @@ ouvir((v) => {
     const b = botao('Copiar link', () => copiar(campo, b));
     return el('div', { className: 'linha' }, campo, b);
   }));
+  $('#livre').checked = sala.buzinaLivre;
   susto(sala);
+  veredito(sala);
   relogio(sala.restam);
 
   // Fora do painel da pergunta: a música não recomeça quando a tela muda de fase.
   pintar($('#midia'), sala.atual?.midia ?? null, mostrarMidia);
   if (sala.atual?.fase === 'respondendo') pausarTudo();
   pintar($('#jogo'), {
-    fim: sala.fim, atual: sala.atual, vez: sala.vez, rodada: sala.rodada, total: sala.totalRodadas, proximo: sala.proximo,
-    quadro: { valores: sala.valores, categorias: sala.categorias, especiais: sala.especiais, podeEscolher: !!sala.vez },
+    fim: sala.fim, atual: sala.atual, vez: sala.vez, total: sala.totalRodadas, proximo: sala.proximo,
+    quadro: { rodada: sala.rodada, valores: sala.valores, categorias: sala.categorias, especiais: sala.especiais, podeEscolher: !!sala.vez },
   }, (d) => {
     if (d.fim) return [el('p', { textContent: 'Jogo encerrado. Todos estão vendo o resultado.' }), botao('Voltar ao jogo', () => agir('retomar'))];
     if (d.atual) return atual(d.atual);
-    const [rotulo, aviso] = PROXIMO[d.proximo];
-    const sobrou = d.quadro.categorias.some((c) => c.casas.includes('livre'));
     return [
-      el('p', { textContent: `Quadro ${d.rodada + 1} de ${d.total}. ${d.vez ? `${quemFala(d.vez)} escolhe, ou você clica por essa pessoa.` : 'Mande o link ou o código. Quando todos entrarem, sorteie quem começa.'}` }),
-      ...(d.vez ? [] : [botao('Sortear quem começa', () => agir('sortearVez'), 'principal')]),
+      el('p', { textContent: `Quadro ${d.quadro.rodada + 1} de ${d.total}. ${d.vez ? `${quemFala(d.vez)} escolhe, ou você clica por essa pessoa.` : 'Mande o link ou o código. Quando todos entrarem, sorteie quem começa.'}` }),
+      ...(d.vez ? [] : [botaoSortear()]),
       quadro(d.quadro, (c, q) => agir('abrir', { c, q })),
       el('p', { className: 'miudo', textContent: '★ marca a Hora da Virada. Só você vê.' }),
-      botao(rotulo, () => (!sobrou || confirm(aviso)) && agir('avancar', { esperado: d.proximo, rodada: d.rodada }), sobrou ? '' : 'principal')];
+      botaoAvancar({ proximo: d.proximo, ...d.quadro })];
   });
 
   pintar($('#pessoas'), { modo: sala.modo, times: sala.times, jogadores: sala.jogadores, vez: sala.vez?.id }, (d) => {

@@ -19,6 +19,8 @@ export const novaSala = (modo, nomesTimes, config) => ({
   vez: null, // id de quem escolhe a próxima pergunta
   atual: null, // { c, q, final, especial, fase: aposta|lendo|aberto|respondendo|revelado, valor, quem, bloqueados, prazo }
   finalFeita: false,
+  buzinaLivre: false, // true: dá para buzinar assim que a pergunta abre, sem esperar a leitura
+  veredito: null, // último julgamento: { id, certo, valor, nome, time }, para as telas tocarem o som
   fim: false,
 });
 
@@ -45,6 +47,7 @@ export function trocarConfig(sala, config) {
 // Outra partida na mesma sala: ficam as pessoas e as equipes, o placar zera.
 export function reiniciar(sala, config) {
   const nova = novaSala(sala.modo, sala.times.map((t) => t.nome), config);
+  nova.buzinaLivre = !!sala.buzinaLivre;
   nova.jogadores = sala.jogadores.map((j) => ({ ...j, pontos: 0 }));
   return nova;
 }
@@ -88,6 +91,14 @@ export function remover(sala, id) {
   }
 }
 
+const faseInicial = (sala) => (sala.buzinaLivre ? 'aberto' : 'lendo');
+
+// Ligar no meio da leitura já abre a buzina. Na Hora da Virada nada muda: só uma pessoa responde.
+export function definirBuzina(sala, livre) {
+  sala.buzinaLivre = livre;
+  if (livre && sala.atual?.fase === 'lendo' && !sala.atual.especial) sala.atual.fase = 'aberto';
+}
+
 // `jogador` é quem clicou; sem ele, foi o adm escolhendo por quem está na vez.
 export function abrir(sala, c, q, jogador) {
   exige(!sala.fim && !sala.atual, 'Já existe uma pergunta aberta.');
@@ -100,7 +111,7 @@ export function abrir(sala, c, q, jogador) {
   const especial = sala.especiais[sala.rodada].includes(casa);
   sala.atual = {
     c, q, final: false, especial,
-    fase: especial ? 'aposta' : 'lendo',
+    fase: especial ? 'aposta' : faseInicial(sala),
     valor: especial ? null : quadro.valores[q],
     quem: especial ? sala.vez : null,
     bloqueados: [], prazo: null,
@@ -143,7 +154,9 @@ export function buzinar(sala, jogador) {
 export function julgar(sala, id, certo) {
   const a = sala.atual;
   exige(a?.fase === 'respondendo' && a.quem === id, 'Essa resposta já foi julgada.');
-  const alvo = dono(sala, achar(sala, id));
+  const jogador = achar(sala, id);
+  const alvo = dono(sala, jogador);
+  sala.veredito = { id: randomUUID(), certo, valor: a.valor, nome: jogador.nome, time: sala.times.find((t) => t.id === jogador.time)?.nome ?? null };
   alvo.pontos += certo ? a.valor : -a.valor;
   a.prazo = null;
   if (certo) {
@@ -170,11 +183,13 @@ export function fechar(sala) {
 }
 
 export function cancelar(sala) {
-  exige(['aposta', 'lendo'].includes(sala.atual?.fase), 'Não dá para voltar agora.');
+  const a = sala.atual;
+  const intocada = a?.fase === 'aberto' && !a.final && !a.bloqueados.length;
+  exige(['aposta', 'lendo'].includes(a?.fase) || intocada, 'Não dá para voltar agora.');
   sala.atual = null;
 }
 
-const proximo = (sala) => {
+export const proximo = (sala) => {
   const { quadros, final } = sala.config;
   if (sala.rodada + 1 < quadros.length) return 'quadro';
   return final.ativa && final.pergunta && !sala.finalFeita ? 'final' : 'fim';
@@ -186,7 +201,7 @@ export function avancar(sala, esperado, rodada) {
   exige(proximo(sala) === esperado && sala.rodada === rodada, 'O jogo já avançou.');
   if (esperado === 'quadro') { sala.rodada++; sala.usadas = []; }
   else if (esperado === 'final') {
-    sala.atual = { final: true, especial: false, fase: 'lendo', valor: sala.config.final.valor, quem: null, bloqueados: [], prazo: null };
+    sala.atual = { final: true, especial: false, fase: faseInicial(sala), valor: sala.config.final.valor, quem: null, bloqueados: [], prazo: null };
   } else sala.fim = true;
 }
 
@@ -217,6 +232,8 @@ export function visao(sala, config, { adm = false, token = null } = {}) {
     times: sala.times,
     jogadores: sala.jogadores.map(({ id, nome, time, pontos }) => ({ id, nome, time, pontos })),
     rodada: sala.rodada,
+    buzinaLivre: !!sala.buzinaLivre,
+    veredito: sala.veredito ?? null,
     totalRodadas: sala.config.quadros.length,
     vez: pessoa(sala.vez),
     valores: quadro.valores,
@@ -229,6 +246,7 @@ export function visao(sala, config, { adm = false, token = null } = {}) {
       fase: a.fase,
       final: a.final,
       especial: a.especial,
+      tentaram: a.bloqueados.length > 0,
       categoria: a.final ? casa.categoria : quadro.categorias[a.c].nome,
       valor: a.valor,
       quem: pessoa(a.quem),

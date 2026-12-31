@@ -109,6 +109,7 @@ const DoAdm = z.discriminatedUnion('acao', [
   z.strictObject({ acao: z.literal('avancar'), esperado: z.enum(['quadro', 'final', 'fim']), rodada: z.int().min(0).max(2) }),
   z.strictObject({ acao: z.enum(['darVez', 'remover']), id }),
   z.strictObject({ acao: z.literal('julgar'), id, certo: z.boolean() }),
+  z.strictObject({ acao: z.literal('buzinaLivre'), livre: z.boolean() }),
   z.strictObject({ acao: z.literal('ajustar'), id, delta: z.int().min(-1000).max(1000) }),
   z.strictObject({ acao: z.enum(['sortearVez', 'liberar', 'revelar', 'fechar', 'cancelar', 'retomar', 'reiniciar']) }),
   z.strictObject({ acao: z.literal('salvarConfig'), config: Config }),
@@ -132,6 +133,7 @@ const acoesAdm = {
   sortearVez: (r) => jogo.sortearVez(r.sala),
   darVez: (r, { id }) => jogo.darVez(r.sala, id),
   remover: (r, { id }) => jogo.remover(r.sala, id),
+  buzinaLivre: (r, { livre }) => jogo.definirBuzina(r.sala, livre),
   liberar: (r) => jogo.liberar(r.sala),
   julgar: (r, { id, certo }) => jogo.julgar(r.sala, id, certo),
   ajustar: (r, { id, delta }) => jogo.ajustar(r.sala, id, delta),
@@ -235,7 +237,7 @@ const rotas = {
 // ---------- Tempo real ----------
 // O navegador pergunta "mudou algo depois da versão v?" e o servidor segura a resposta até mudar (ou 20 s).
 // Funciona em qualquer hospedagem e túnel, inclusive os que não aceitam SSE.
-const avisar = (r) => { for (const responder of [...r.espera]) responder(); };
+function avisar(r) { for (const responder of [...r.espera]) responder(); } // function: a limpeza de salas velhas usa isto ao ligar
 
 function estado(req, res, url, token) {
   const r = salaDe(url);
@@ -245,7 +247,10 @@ function estado(req, res, url, token) {
     if (res.writableEnded || res.destroyed) return;
     if (!salas.has(r.codigo)) return json(res, 404, { erro: 'Essa sala terminou.' });
     if (String(r.v) === url.searchParams.get('v')) return res.writeHead(204).end();
-    const adm = r.dono === token;
+    const dono = r.dono === token;
+    // Tela de apresentação: até para o dono, só o que os convidados podem ver. A resposta nem chega ao navegador.
+    if (url.searchParams.has('tela')) return json(res, 200, { v: r.v, ...jogo.visao(r.sala, r.config), dono, proximo: jogo.proximo(r.sala), links: linksDe(req, r.codigo) });
+    const adm = dono;
     json(res, 200, { v: r.v, ...jogo.visao(r.sala, r.config, { adm, token }), ...(adm && { links: linksDe(req, r.codigo) }) });
   };
   let prazo;
@@ -275,7 +280,7 @@ function linksDe(req, codigo) {
 const json = (res, status, dados) =>
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(dados));
 
-const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml' };
+const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', wav: 'audio/wav', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
 const arquivos = new Map(readdirSync(new URL('public/', import.meta.url)).map((n) =>
   [`/${n}`, { tipo: TIPOS[n.split('.').at(-1)], dados: readFileSync(new URL(`public/${n}`, import.meta.url)) }]));
 
@@ -312,6 +317,7 @@ createServer(async (req, res) => {
     } else if (req.method === 'GET') {
       const codigo = url.pathname.slice(1).toUpperCase();
       const pagina = url.pathname === '/' ? '/inicio.html'
+        : /^[A-Z]{4}\/TELA$/.test(codigo) ? '/tela.html'
         : /^[A-Z]{4}$/.test(codigo) ? (token && salas.get(codigo)?.dono === token ? '/adm.html' : '/jogador.html')
         : url.pathname;
       const a = arquivos.get(pagina);

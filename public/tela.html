@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Jeoparty: apresentação</title><link rel="icon" href="/icone.svg"><link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/tela.js"></script>
+</head>
+<body class="tela">
+<section id="fechada" hidden><h1>Jeoparty</h1><p>Essa sala não existe ou já terminou.</p><a href="/">Voltar ao início</a></section>
+<main id="mostra" hidden>
+  <header><strong>Jeoparty</strong><p>Entre em <b id="endereco"></b> com o código <b id="codigo"></b></p></header>
+  <p id="situacao" role="status"></p>
+  <div id="palco"></div>
+  <div id="midia"></div>
+  <p id="tempo" role="timer" hidden></p>
+  <ol id="placar"></ol>
+  <footer>
+    <p id="erro" class="erro" role="alert"></p>
+    <div id="comandos" class="acoes"></div>
+    <div class="acoes">
+      <button id="cheia" type="button" class="discreto">Tela cheia</button>
+      <button id="som" type="button" class="discreto"></button>
+      <button id="esconder" type="button" class="discreto" hidden>Esconder botões do jogo</button>
+    </div>
+  </footer>
+</main>
+</body>
+</html>
