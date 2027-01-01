@@ -2,6 +2,8 @@
 const SONS = {
   buzina: [['bzzt', 2.4, 1.6, 0]],
   certo: [['ding', 0.75, 1, 0], ['ding', 1, 1, 0.13]],
+  // Hora da Virada: um trovão grave e sinos subindo.
+  virada: [['bzzt', 0.6, 1.4, 0], ...[0.75, 0.945, 1.125, 1.5, 1.89, 2.25, 3].map((v, i) => ['ding', v, 0.7, 0.35 + i * 0.11])],
   errado: [['bzzt', 1.3, 1.6, 0], ['bzzt', 1, 1.8, 0.3]],
 };
 const ctx = new AudioContext();

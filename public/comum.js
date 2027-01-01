@@ -20,10 +20,10 @@ export function pintar(alvo, dados, desenhar) {
 // A sala é o código no endereço: site.com/ABCD ou site.com/ABCD/tela
 export const codigo = location.pathname.split('/')[1].toUpperCase();
 
-export async function enviar(rota, dados = {}) {
+export async function enviar(rota, dados = {}, sala = codigo) {
   let r;
   try {
-    r = await fetch(`/api/${rota}?sala=${codigo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    r = await fetch(`/api/${rota}?sala=${sala}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
   } catch {
     throw new Error('Sem conexão. Confira a internet e tente de novo.');
   }
@@ -65,6 +65,7 @@ const guardado = (chave) => ({
 });
 export const minhasPerguntas = guardado('perguntas');
 export const meusPresets = guardado('presets');
+export const minhaSala = guardado('sala'); // { codigo, codigoAdm } da última sala que este navegador apresentou
 
 export const placar = (sala) =>
   [...(sala.modo === 'equipes' ? sala.times : sala.jogadores)].sort((a, b) => b.pontos - a.pontos);
@@ -117,6 +118,7 @@ export function susto(sala) {
   const fase = sala?.atual?.fase ?? null;
   if (fase === 'aposta' && faseAnterior !== undefined && faseAnterior !== 'aposta') {
     navigator.vibrate?.([120, 60, 300]);
+    tocar('virada');
     const s = el('div', { className: 'susto' }, el('strong', { textContent: 'Hora da Virada!' }), el('span', { textContent: `${quemFala(sala.atual.quem)} vai apostar` }));
     s.setAttribute('role', 'alert');
     document.body.append(s);

@@ -44,6 +44,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .inicio form { display: grid; gap: .9rem; }
 .inicio h2 { margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--linha); font-size: 1.6rem; }
 .inicio .linha { flex-wrap: nowrap; }
+#assumir input { text-transform: uppercase; }
 #codigo:is(input) { text-transform: uppercase; letter-spacing: .3em; font-size: 1.5rem; }
 #controle { display: grid; align-content: start; gap: 1rem; min-width: 0; }
 #controle > * { min-width: 0; }

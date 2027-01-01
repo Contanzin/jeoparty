@@ -1,10 +1,11 @@
-import { $, codigo, dinheiro, el, enviar, meusPresets, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto, veredito } from './comum.js';
+import { $, codigo, dinheiro, el, enviar, meusPresets, minhaSala, minhasPerguntas, ouvir, pintar, placar, quadro, quemFala, relogio, susto, veredito } from './comum.js';
 import { acoesDaPergunta, agir, botao, botaoAvancar, botaoSortear, tentar } from './controles.js';
 import { editorMidia, mostrarMidia, pausarTudo } from './midia.js';
 import { PRESETS } from './presets.js';
 import { botaoSom, ligarSom } from './sons.js';
 
 let ultimo = null;
+let marcando = false; // tocar numa casa marca a Hora da Virada em vez de abrir a pergunta
 
 const atual = (a) => el('div', { className: 'carta' },
   el('p', { className: 'miudo', textContent: `${a.final ? 'Pergunta final: ' : ''}${a.categoria}${a.valor === null ? '' : `, ${a.especial ? 'aposta de ' : ''}${dinheiro(a.valor)}`}` }),
@@ -29,13 +30,16 @@ $('#apresentar').href = `/${codigo}/tela`;
 $('#apresentar').addEventListener('click', () => ligarSom(false)); // senão o som sai dobrado no mesmo computador
 botaoSom($('#som'));
 $('#livre').addEventListener('change', async (ev) => { if (!(await agir('buzinaLivre', { livre: ev.target.checked }))) ev.target.checked = !ev.target.checked; });
-ouvir((v) => {
+const desenhar = (v) => {
   if (v && !v.adm) return location.reload(); // o cookie mudou: vira jogador
   ultimo = v;
   $('#fechada').hidden = !!v;
   $('#painel').hidden = !v;
+  minhaSala.guardar(v && { codigo, codigoAdm: v.codigoAdm });
   if (!v) return;
   const { sala } = v;
+  $('#codigo-adm').textContent = v.codigoAdm;
+  if (sala.atual || sala.fim) marcando = false;
   pintar($('#convite'), v.links, (links) => links.map((link) => {
     const campo = el('input', { value: link, readOnly: true, onfocus: () => campo.select() });
     campo.setAttribute('aria-label', 'Link para os convidados');
@@ -52,16 +56,20 @@ ouvir((v) => {
   if (sala.atual?.fase === 'respondendo') pausarTudo();
   pintar($('#jogo'), {
     fim: sala.fim, atual: sala.atual, vez: sala.vez, total: sala.totalRodadas, proximo: sala.proximo,
-    quadro: { rodada: sala.rodada, valores: sala.valores, categorias: sala.categorias, especiais: sala.especiais, podeEscolher: !!sala.vez },
+    quadro: { rodada: sala.rodada, valores: sala.valores, categorias: sala.categorias, especiais: sala.especiais, podeEscolher: marcando || !!sala.vez }, marcando,
   }, (d) => {
     if (d.fim) return [el('p', { textContent: 'Jogo encerrado. Todos estão vendo o resultado.' }), botao('Voltar ao jogo', () => agir('retomar'))];
     if (d.atual) return atual(d.atual);
+    const marcar = botao(d.marcando ? 'Pronto' : 'Escolher a Hora da Virada', () => { marcando = !marcando; desenhar(ultimo); }, d.marcando ? 'principal' : '');
+    if (d.marcando) return [
+      el('p', { className: 'vez', textContent: 'Toque numa casa para pôr ou tirar a ★. Nenhuma pergunta abre agora.' }),
+      quadro(d.quadro, (c, q) => agir('marcarVirada', { c, q })), marcar];
     return [
       el('p', { textContent: `Quadro ${d.quadro.rodada + 1} de ${d.total}. ${d.vez ? `${quemFala(d.vez)} escolhe, ou você clica por essa pessoa.` : 'Mande o link ou o código. Quando todos entrarem, sorteie quem começa.'}` }),
       ...(d.vez ? [] : [botaoSortear()]),
       quadro(d.quadro, (c, q) => agir('abrir', { c, q })),
       el('p', { className: 'miudo', textContent: '★ marca a Hora da Virada. Só você vê.' }),
-      botaoAvancar({ proximo: d.proximo, ...d.quadro })];
+      el('div', { className: 'acoes' }, marcar, botaoAvancar({ proximo: d.proximo, ...d.quadro }))];
   });
 
   pintar($('#pessoas'), { modo: sala.modo, times: sala.times, jogadores: sala.jogadores, vez: sala.vez?.id }, (d) => {
@@ -81,7 +89,8 @@ ouvir((v) => {
       equipes ? el('ul', {}, ...d.jogadores.map((j) => linha(`${j.nome} (${nomeTime(j.time)})`, ...acoes(j)))) : null,
     ].filter(Boolean);
   });
-});
+};
+ouvir(desenhar);
 
 $('#reiniciar').addEventListener('click', () =>
   confirm('Começar outra partida? O placar zera e todas as perguntas voltam.') && agir('reiniciar'));
@@ -134,14 +143,14 @@ const escolherPreset = (i) => {
     el('label', {}, 'Preset de perguntas', select),
     botao('Usar neste quadro', (ev) => {
       const { nome, categorias } = (select.value[0] === 'm' ? meus() : PRESETS)[select.value.slice(1)];
-      if (!confirm(`Trocar os temas do quadro ${i + 1} por "${nome}"?`)) return;
+      if (!confirm(`Trocar os temas do quadro ${i + 1} por "${nome}"? A troca vale na hora.`)) return;
       const antigo = doBotao(ev);
       const novo = editorQuadro({ ...lerQuadro(antigo), categorias }, i);
       novo.open = true;
       novo.querySelector('.ed-preset').value = select.value;
       novo.querySelector('.ed-preset').onchange();
       antigo.replaceWith(novo);
-      mudou();
+      $('#perguntas').requestSubmit();
     }),
     botao('Salvar como preset', (ev) => {
       const nome = prompt('Nome do preset:')?.trim().slice(0, 40);
@@ -221,8 +230,7 @@ $('#perguntas').addEventListener('submit', async (ev) => {
     quadros: [...document.querySelectorAll('.ed-quadro')].map(lerQuadro),
     final: { ativa: $('#final-ativa').checked, valor: num(f, '.ed-valor-final'), categoria: texto(f, '.ed-nome'), pergunta: texto(f, '.ed-pergunta'), resposta: texto(f, '.ed-resposta'), midia: f.midia },
   };
-  const tarde = ultimo.sala.comecou;
-  if (!(await agir('salvarConfig', { config }))) return;
+  if (!(await agir('salvarConfig', { config }))) { $('#salvo').textContent = `Não salvou. ${$('#erro').textContent}`; return; }
   minhasPerguntas.guardar(config);
-  $('#salvo').textContent = tarde ? 'Salvo. Vale a partir da próxima partida.' : 'Tudo salvo.';
+  $('#salvo').textContent = `Tudo salvo. Na tela agora: quadro ${ultimo.sala.rodada + 1}.${config.quadros.length > 1 ? ' Os outros aparecem na vez deles.' : ''}`;
 });

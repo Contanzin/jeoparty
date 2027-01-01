@@ -1,5 +1,9 @@
 // Quadros prontos: 6 temas com 5 perguntas cada, da mais fácil para a mais difícil.
 // Para criar mais um, copie um bloco e troque os textos. Os dois primeiros são os que vêm numa sala nova.
+const foto = (n) => ({ tipo: 'imagem', src: `/prato-${n}.jpg`, sombra: null });
+// Trechos de 30 s do catálogo da Apple.
+const musica = (caminho) => ({ tipo: 'audio', src: `https://audio-ssl.itunes.apple.com/itunes-assets/${caminho}` });
+
 const prontos = [
   ['Ano Novo', [
     ['Virada pelo mundo', [
@@ -67,12 +71,12 @@ const prontos = [
       ['Quantos quilômetros tem uma maratona, arredondando?', '42'],
       ['Que cidade sediou a primeira Olimpíada da era moderna, em 1896?', 'Atenas'],
     ]],
-    ['Livros', [
-      ['Quem escreveu Dom Casmurro?', 'Machado de Assis'],
-      ['Quem criou a boneca Emília?', 'Monteiro Lobato'],
-      ['Quem escreveu o romance 1984?', 'George Orwell'],
-      ['Quem escreveu A Hora da Estrela?', 'Clarice Lispector'],
-      ['Quem escreveu Cem Anos de Solidão?', 'Gabriel García Márquez'],
+    ['Que música é essa?', [
+      ['Que música está tocando, e de quem é?', 'Hey Jude (The Beatles)', musica('AudioPreview211/v4/11/a9/7a/11a97ad1-5281-41b5-bef5-94c93a0083e4/mzaf_216068609330958223.plus.aac.p.m4a')],
+      ['Que música está tocando, e de quem é?', 'Jailhouse Rock (Elvis Presley)', musica('AudioPreview221/v4/c6/ec/2a/c6ec2a92-ffe4-2c99-a7fe-7184ad6c422e/mzaf_18174769531383869947.plus.aac.p.m4a')],
+      ['Que música está tocando, e de quem é?', 'Total Eclipse of the Heart (Bonnie Tyler)', musica('AudioPreview211/v4/47/3d/35/473d35b3-b379-12d9-8fbf-88299e3cad7e/mzaf_5191559564499798673.plus.aac.p.m4a')],
+      ['Que música está tocando, e de quem é?', 'Exagerado (Cazuza)', musica('AudioPreview221/v4/de/5f/dc/de5fdc5c-745e-e4bc-1caf-41bdfa3fd8d7/mzaf_4385639578853288756.plus.aac.p.m4a')],
+      ['Que música está tocando, e de quem é?', 'Falling in Love (Is Hard on the Knees) (Aerosmith)', musica('AudioPreview221/v4/cb/77/90/cb779040-e6c2-4cea-ab06-b36c66390465/mzaf_13582792863856373657.plus.aac.p.m4a')],
     ]],
     ['Tecnologia', [
       ['Que empresa mantém o sistema Android?', 'Google'],
@@ -111,19 +115,19 @@ const prontos = [
       ['Cinco contra cinco, agentes com poderes, e um lado precisa plantar a Spike.', 'Valorant'],
       ['Neste esporte, varrem o gelo para uma pedra de granito deslizar até o alvo.', 'Curling'],
     ]],
-    ['A resposta é uma letra', [
-      ['Que letra o Zorro risca com a espada?', 'Z'],
-      ['Que letra virou o novo nome do Twitter?', 'X'],
-      ['Que letra se digita para "prestar respeito", num meme de Call of Duty?', 'F'],
-      ['Na fórmula E = mc², que letra é a velocidade da luz?', 'C'],
-      ['Que letra é o símbolo químico do potássio?', 'K'],
+    ['Maiores séries', [
+      ['Que comida congelada é a paixão da Eleven em Stranger Things?', 'Waffle (Eggo)'],
+      ['Que vendedor de frango famoso era, na verdade, um traficante internacional de drogas?', 'Gus Fring (Breaking Bad)'],
+      ['Quem mata o Rei da Noite em Game of Thrones?', 'Arya Stark'],
+      ['Qual é o nome da esposa de Saul Goodman em Better Call Saul?', 'Kim Wexler'],
+      ['Em que cidade da Pensilvânia fica o escritório de The Office?', 'Scranton'],
     ]],
     ['De que país é esse prato?', [
-      ['Paella, arroz com frutos do mar ou carnes feito numa panela larga.', 'Espanha'],
-      ['Ceviche, peixe cru marinado no limão.', 'Peru'],
-      ['Poutine, batata frita com queijo e molho de carne.', 'Canadá'],
-      ['Goulash, ensopado de carne com páprica.', 'Hungria'],
-      ['Koshary, mistura de arroz, macarrão, lentilha, grão-de-bico e molho de tomate.', 'Egito'],
+      ['De que país é o prato da foto?', 'Japão (sushi)', foto(1)],
+      ['De que país é o prato da foto?', 'México (tacos)', foto(2)],
+      ['De que país é o prato da foto?', 'Espanha (paella)', foto(3)],
+      ['De que país é o prato da foto?', 'Peru (ceviche)', foto(4)],
+      ['De que país é o prato da foto?', 'Tailândia (pad thai)', foto(5)],
     ]],
     ['Continha rápida', [
       ['Como se chama o número de baixo de uma fração?', 'Denominador'],
@@ -313,5 +317,5 @@ const prontos = [
 
 export const PRESETS = prontos.map(([nome, temas]) => ({
   nome,
-  categorias: temas.map(([tema, perguntas]) => ({ nome: tema, perguntas: perguntas.map(([pergunta, resposta]) => ({ pergunta, resposta })) })),
+  categorias: temas.map(([tema, perguntas]) => ({ nome: tema, perguntas: perguntas.map(([pergunta, resposta, midia]) => ({ pergunta, resposta, ...(midia && { midia }) })) })),
 }));

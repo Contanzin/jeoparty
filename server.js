@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { timingSafeEqual, createHash, randomBytes, randomInt } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
@@ -21,16 +21,20 @@ const INICIAL = {
   final: { ativa: true, valor: 2000, categoria: 'Calendário', pergunta: 'Que papa deu nome ao calendário que usamos hoje?', resposta: 'Gregório XIII' },
 };
 
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sem I e O, que confundem
+const sortearLetras = (n) => Array.from({ length: n }, () => LETRAS[randomInt(LETRAS.length)]).join('');
+
 // ---------- Salas ----------
 // ponytail: um processo só e um arquivo JSON por sala. Para vários servidores ao mesmo tempo, use um banco.
-const salas = new Map(); // código -> { codigo, dono, config, sala, visto } + { v, espera } só em memória
-const naMemoria = (r) => Object.assign(r, { v: Date.now(), espera: new Set() });
+const salas = new Map(); // código -> { codigo, donos, codigoAdm, config, sala, visto } + { v, espera, erros } só em memória
+const naMemoria = (r) => Object.assign(r, { v: Date.now(), espera: new Set(), erros: { n: 0, desde: 0 } });
 const arquivo = (codigo) => join(PASTA, `${codigo}.json`);
 
 mkdirSync(PASTA, { recursive: true });
 mkdirSync(PASTA_MIDIA, { recursive: true });
 for (const nome of readdirSync(PASTA).filter((n) => /^[A-Z]{4}\.json$/.test(n))) {
-  const r = naMemoria(JSON.parse(readFileSync(join(PASTA, nome), 'utf8')));
+  const { dono, ...d } = JSON.parse(readFileSync(join(PASTA, nome), 'utf8'));
+  const r = naMemoria({ donos: [dono], codigoAdm: sortearLetras(6), ...d }); // salas de versões antigas só tinham `dono`
   salas.set(r.codigo, r);
 }
 
@@ -46,16 +50,15 @@ setInterval(limparVelhas, 600_000).unref();
 function mudou(r) {
   r.visto = Date.now();
   r.v++;
-  const { v, espera, ...dados } = r;
+  const { v, espera, erros, ...dados } = r;
   writeFileSync(`${arquivo(r.codigo)}.tmp`, JSON.stringify(dados));
   renameSync(`${arquivo(r.codigo)}.tmp`, arquivo(r.codigo));
   avisar(r);
 }
 
-const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sem I e O, que confundem
 function novoCodigo() {
   let c;
-  do c = Array.from({ length: 4 }, () => LETRAS[randomInt(LETRAS.length)]).join(''); while (salas.has(c));
+  do c = sortearLetras(4); while (salas.has(c));
   return c;
 }
 
@@ -70,8 +73,8 @@ const dinheiro = z.int().min(5).max(100_000);
 const casa = { c: z.int().min(0).max(5), q: z.int().min(0).max(4) };
 const aposta = { valor: z.int().min(1).max(10_000_000) };
 
-// Só arquivos enviados para cá ou trechos do catálogo da Apple: nada de endereço qualquer na tela dos convidados.
-const foto = z.string().regex(/^\/midia\/[0-9a-f]{64}\.(png|jpg|webp|gif)$/);
+// Só arquivos enviados para cá, as fotos que vêm com o jogo ou trechos do catálogo da Apple: nada de endereço qualquer na tela dos convidados.
+const foto = z.string().regex(/^(\/midia\/[0-9a-f]{64}\.(png|jpg|webp|gif)|\/prato-\d\.jpg)$/);
 const segundo = z.number().min(0).max(36_000).optional();
 const Midia = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('imagem'), src: foto, sombra: foto.nullable() }),
@@ -104,7 +107,7 @@ const DoJogador = z.discriminatedUnion('acao', [
   z.strictObject({ acao: z.literal('apostar'), ...aposta }),
 ]);
 const DoAdm = z.discriminatedUnion('acao', [
-  z.strictObject({ acao: z.literal('abrir'), ...casa }),
+  z.strictObject({ acao: z.enum(['abrir', 'marcarVirada']), ...casa }),
   z.strictObject({ acao: z.literal('apostar'), ...aposta }),
   z.strictObject({ acao: z.literal('avancar'), esperado: z.enum(['quadro', 'final', 'fim']), rodada: z.int().min(0).max(2) }),
   z.strictObject({ acao: z.enum(['darVez', 'remover']), id }),
@@ -130,6 +133,7 @@ const acoesAdm = {
   abrir: (r, { c, q }) => jogo.abrir(r.sala, c, q),
   apostar: (r, { valor }) => jogo.apostar(r.sala, valor),
   avancar: (r, { esperado, rodada }) => jogo.avancar(r.sala, esperado, rodada),
+  marcarVirada: (r, { c, q }) => jogo.marcarVirada(r.sala, c, q),
   sortearVez: (r) => jogo.sortearVez(r.sala),
   darVez: (r, { id }) => jogo.darVez(r.sala, id),
   remover: (r, { id }) => jogo.remover(r.sala, id),
@@ -143,8 +147,8 @@ const acoesAdm = {
   retomar: (r) => { r.sala.fim = false; },
   reiniciar: (r) => { r.sala = jogo.reiniciar(r.sala, r.config); },
   salvarConfig: (r, { config }) => {
+    jogo.trocarConfig(r.sala, config);
     r.config = config;
-    if (!jogo.comecou(r.sala)) jogo.trocarConfig(r.sala, config);
   },
 };
 
@@ -186,13 +190,32 @@ function salaDe(url) {
   return r;
 }
 
+const apresenta = (r, token) => !!token && r.donos.includes(token);
+const soDono = (r, token) => { if (!apresenta(r, token)) throw new Http(403, 'Só quem apresenta a sala pode fazer isso.'); };
+
+const Assumir = z.strictObject({ codigoAdm: z.string().trim().toUpperCase().regex(/^[A-Z]{6}$/, 'O código de apresentador tem 6 letras.') });
+
 const rotas = {
+  // Volta ao comando da sala em qualquer aparelho. Quem já apresentava continua podendo.
+  async '/api/assumir'(req, url, token) {
+    const { codigoAdm } = await corpo(req, Assumir);
+    const r = salaDe(url);
+    // ponytail: limite por sala, não por pessoa: 30 erros por minuto contra 191 milhões de códigos.
+    if (Date.now() - r.erros.desde > 60_000) r.erros = { n: 0, desde: Date.now() };
+    if (r.erros.n >= 30) throw new Http(429, 'Muitas tentativas. Espere um minuto.');
+    if (!timingSafeEqual(Buffer.from(codigoAdm), Buffer.from(r.codigoAdm))) {
+      r.erros.n++;
+      throw new Http(403, 'Código de apresentador errado.');
+    }
+    if (!apresenta(r, token)) r.donos = [...r.donos, token].slice(-10);
+    mudou(r);
+  },
   async '/api/criar'(req, url, token) {
     const { modo, times, config } = await corpo(req, Criar);
     if (salas.size >= MAX_SALAS) throw new Http(503, 'Há salas demais abertas. Tente mais tarde.');
     const codigo = novoCodigo();
     const minhas = config ?? INICIAL;
-    const r = naMemoria({ codigo, dono: token, config: minhas, sala: jogo.novaSala(modo, times, minhas) });
+    const r = naMemoria({ codigo, donos: [token], codigoAdm: sortearLetras(6), config: minhas, sala: jogo.novaSala(modo, times, minhas) });
     salas.set(codigo, r);
     mudou(r);
     return { codigo };
@@ -208,12 +231,12 @@ const rotas = {
   async '/api/adm'(req, url, token) {
     const d = await corpo(req, DoAdm);
     const r = salaDe(url);
-    if (r.dono !== token) throw new Http(403, 'Só quem criou a sala pode fazer isso.');
+    soDono(r, token);
     acoesAdm[d.acao](r, d);
     mudou(r);
   },
   async '/api/midia'(req, url, token) {
-    if (salaDe(url).dono !== token) throw new Http(403, 'Só quem criou a sala pode fazer isso.');
+    soDono(salaDe(url), token);
     const dados = await receber(req, 'application/octet-stream', MAX_ARQUIVO);
     const ext = extensaoDe(dados);
     if (!ext) throw new Http(415, 'Esse formato não funciona. Use PNG, JPG, MP4, WebM, MP3, M4A, OGG ou WAV.');
@@ -229,7 +252,7 @@ const rotas = {
   async '/api/apagar'(req, url, token) {
     await corpo(req, z.strictObject({}));
     const r = salaDe(url);
-    if (r.dono !== token) throw new Http(403, 'Só quem criou a sala pode fazer isso.');
+    soDono(r, token);
     apagar(r);
   },
 };
@@ -247,11 +270,11 @@ function estado(req, res, url, token) {
     if (res.writableEnded || res.destroyed) return;
     if (!salas.has(r.codigo)) return json(res, 404, { erro: 'Essa sala terminou.' });
     if (String(r.v) === url.searchParams.get('v')) return res.writeHead(204).end();
-    const dono = r.dono === token;
+    const dono = apresenta(r, token);
     // Tela de apresentação: até para o dono, só o que os convidados podem ver. A resposta nem chega ao navegador.
     if (url.searchParams.has('tela')) return json(res, 200, { v: r.v, ...jogo.visao(r.sala, r.config), dono, proximo: jogo.proximo(r.sala), links: linksDe(req, r.codigo) });
     const adm = dono;
-    json(res, 200, { v: r.v, ...jogo.visao(r.sala, r.config, { adm, token }), ...(adm && { links: linksDe(req, r.codigo) }) });
+    json(res, 200, { v: r.v, ...jogo.visao(r.sala, r.config, { adm, token }), ...(adm && { codigoAdm: r.codigoAdm, links: linksDe(req, r.codigo) }) });
   };
   let prazo;
   if (String(r.v) !== url.searchParams.get('v')) return responder();
@@ -280,7 +303,7 @@ function linksDe(req, codigo) {
 const json = (res, status, dados) =>
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(dados));
 
-const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', wav: 'audio/wav', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
+const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', wav: 'audio/wav', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
 const arquivos = new Map(readdirSync(new URL('public/', import.meta.url)).map((n) =>
   [`/${n}`, { tipo: TIPOS[n.split('.').at(-1)], dados: readFileSync(new URL(`public/${n}`, import.meta.url)) }]));
 
@@ -318,7 +341,7 @@ createServer(async (req, res) => {
       const codigo = url.pathname.slice(1).toUpperCase();
       const pagina = url.pathname === '/' ? '/inicio.html'
         : /^[A-Z]{4}\/TELA$/.test(codigo) ? '/tela.html'
-        : /^[A-Z]{4}$/.test(codigo) ? (token && salas.get(codigo)?.dono === token ? '/adm.html' : '/jogador.html')
+        : /^[A-Z]{4}$/.test(codigo) ? (salas.has(codigo) && apresenta(salas.get(codigo), token) ? '/adm.html' : '/jogador.html')
         : url.pathname;
       const a = arquivos.get(pagina);
       if (!a) throw new Http(404, 'Página não encontrada.');

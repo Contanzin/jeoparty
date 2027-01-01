@@ -1,4 +1,4 @@
-import { $, dinheiro, el, enviar, ouvir, pintar, placar, quadro, quemFala, relogio, susto, veredito } from './comum.js';
+import { $, codigo, dinheiro, el, enviar, ouvir, pintar, placar, quadro, quemFala, relogio, susto, veredito } from './comum.js';
 import { mostrarMidia, pausarTudo } from './midia.js';
 import { aposta, cartaoPergunta, final, linhaPlacar, situacao } from './palco.js';
 import { botaoSom, tocar } from './sons.js';
@@ -102,6 +102,7 @@ $('#entrada').addEventListener('submit', async (ev) => {
   } catch (e) { $('#erro').textContent = e.message; }
 });
 
+$('#apresento').href = `/?apresentar=${codigo}`;
 botaoSom($('#som'));
 $('#sair').addEventListener('click', () => {
   if (!confirm('Sair do jogo? No modo individual, seu dinheiro também some.')) return;

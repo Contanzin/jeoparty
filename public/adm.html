@@ -15,6 +15,7 @@
     <h1>Sala <span id="codigo"></span></h1>
     <div id="convite"></div>
   </header>
+  <p class="miudo">Código de apresentador: <strong id="codigo-adm"></strong>. Anote: com ele você volta a comandar a sala em qualquer aparelho. Não mostre aos jogadores.</p>
   <div class="opcoes">
     <a id="apresentar" class="botao" target="_blank">Abrir modo apresentação</a>
     <button id="som" type="button"></button>
@@ -28,7 +29,7 @@
   <details id="editor">
     <summary>Escolher presets e editar perguntas</summary>
     <form id="perguntas" novalidate><div id="campos"></div>
-      <p class="miudo">Casa sem pergunta fica fora do jogo. Se a partida já começou, as mudanças valem para a próxima partida.</p>
+      <p class="miudo">Casa sem pergunta fica fora do jogo. As mudanças valem assim que você salva, até no meio da partida: o placar fica, e uma casa usada volta ao jogo se a pergunta dela mudar.</p>
       <button class="principal">Salvar tudo</button> <span id="salvo" role="status"></span></form>
   </details>
   <div class="linha">

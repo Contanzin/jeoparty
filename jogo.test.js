@@ -133,6 +133,41 @@ test('visão pública não vaza resposta, token, perguntas fechadas nem apostas'
   assert.doesNotMatch(adm, /tok-ana/);
 });
 
+test('trocar o quadro vale na hora, mesmo no meio da partida', () => {
+  const { s, ana } = montar(config(1));
+  s.especiais[0] = ['0-4'];
+  j.darVez(s, ana.id);
+  for (const q of [0, 1]) { j.abrir(s, 0, q); j.liberar(s); j.revelar(s); j.fechar(s); }
+  ana.pontos = 300;
+  const nova = config(1);
+  nova.quadros[0].categorias[0].perguntas[0] = { pergunta: 'NOVA', resposta: 'R' };
+  nova.quadros[1].categorias[0].nome = 'Outro tema';
+  j.abrir(s, 0, 2);
+  assert.throws(() => j.trocarConfig(s, nova), /Feche/);
+  j.cancelar(s);
+  j.trocarConfig(s, nova);
+  assert.deepEqual([s.usadas, s.especiais[0], ana.pontos, s.vez], [['0-1'], ['0-4'], 300, ana.id]);
+  j.abrir(s, 0, 0);
+  assert.equal(j.visao(s, nova).sala.atual?.pergunta, 'NOVA');
+  j.cancelar(s);
+  j.avancar(s, 'quadro', 0);
+  assert.equal(j.visao(s, nova).sala.categorias[0].nome, 'Outro tema');
+  assert.throws(() => j.trocarConfig(s, { ...nova, quadros: nova.quadros.slice(0, 1) }), /remover/);
+});
+
+test('quem apresenta escolhe a casa da Hora da Virada', () => {
+  const { s, ana } = montar();
+  j.marcarVirada(s, 0, 3);
+  j.marcarVirada(s, 0, 1);
+  j.marcarVirada(s, 0, 1);
+  assert.deepEqual(s.especiais[0], ['0-3']);
+  assert.throws(() => j.marcarVirada(s, 5, 0), /vazia/);
+  j.darVez(s, ana.id);
+  j.abrir(s, 0, 3);
+  assert.equal(s.atual.fase, 'aposta');
+  assert.throws(() => j.marcarVirada(s, 0, 0), /Feche/);
+});
+
 test('reiniciar mantém pessoas e equipes, zera o resto', () => {
   const s = j.novaSala('equipes', ['Azul', 'Ouro'], config());
   const ana = j.entrar(s, 'Ana', 't2', 'a');
@@ -142,7 +177,7 @@ test('reiniciar mantém pessoas e equipes, zera o resto', () => {
   const n = j.reiniciar(s, config());
   assert.deepEqual(n.times.map((t) => [t.nome, t.pontos]), [['Azul', 0], ['Ouro', 0]]);
   assert.equal(n.jogadores[0].time, 't2');
-  assert.equal(j.comecou(n), false);
+  assert.deepEqual([n.rodada, n.usadas, n.atual, n.fim], [0, [], null, false]);
   assert.equal(n.vez, null);
 });
 
@@ -153,7 +188,6 @@ test('presets: 6 temas de 5 perguntas, sem repetição, e as regras de palavras 
     'A resposta contém "cap"': (r) => r.includes('cap'),
     'A resposta contém "mar"': (r) => r.includes('mar'),
     'A resposta contém "sol"': (r) => r.includes('sol'),
-    'A resposta é uma letra': (r) => r.length === 1,
     Palíndromos: (r) => r === [...r].reverse().join(''),
     'Começa e termina com A': (r) => /^a.*a$/.test(r),
     'Só usa letras de "FELIZ ANO NOVO"': (r) => {
@@ -168,10 +202,12 @@ test('presets: 6 temas de 5 perguntas, sem repetição, e as regras de palavras 
       assert.ok(c.nome && c.nome.length <= 40, c.nome);
       assert.equal(c.perguntas.length, 5, c.nome);
       if (regras[c.nome]) conferidas++;
-      for (const { pergunta, resposta } of c.perguntas) {
+      for (const { pergunta, resposta, midia } of c.perguntas) {
         assert.ok(pergunta && pergunta.length <= 300 && resposta && resposta.length <= 150, pergunta);
-        assert.ok(!vistas.has(pergunta), pergunta);
-        vistas.add(pergunta);
+        const chave = pergunta + (midia?.src ?? '');
+        assert.ok(!vistas.has(chave), chave);
+        vistas.add(chave);
+        if (midia?.tipo === 'imagem') assert.ok(existsSync(new URL(`public${midia.src}`, import.meta.url)), midia.src);
         if (regras[c.nome]) assert.ok(regras[c.nome](limpo(resposta)), `${c.nome}: ${resposta}`);
       }
     }
@@ -264,4 +300,33 @@ test('servidor liga mesmo com sala vencida guardada, e a apaga', async () => {
   p.kill();
   await once(p, 'exit');
   rmSync(pasta, { recursive: true });
+});
+
+test('código de apresentador: devolve o comando em outro aparelho e não aparece para mais ninguém', async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'jeoparty-'));
+  const porta = 20_000 + Math.floor(Math.random() * 20_000);
+  const p = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(porta), SALAS: pasta, MIDIA: join(pasta, 'midia') } });
+  try {
+    await once(p.stdout, 'data');
+    const pedir = (letra, caminho, corpo) => fetch(`http://localhost:${porta}${caminho}`, {
+      headers: { Cookie: `id=${letra.repeat(43)}`, 'Content-Type': 'application/json' }, ...(corpo && { method: 'POST', body: JSON.stringify(corpo) }),
+    });
+    const { codigo } = await (await pedir('a', '/api/criar', { modo: 'individual', times: [], config: null })).json();
+    const ver = async (letra, extra = '') => (await pedir(letra, `/estado?sala=${codigo}&v=${extra}`)).json();
+    const { codigoAdm } = await ver('a');
+    assert.match(codigoAdm, /^[A-Z]{6}$/);
+    for (const v of [await ver('b'), await ver('a', '&tela=1')]) assert.ok(!JSON.stringify(v).includes(codigoAdm));
+    const assumir = (letra, codigoAdm) => pedir(letra, `/api/assumir?sala=${codigo}`, { codigoAdm });
+    const errado = codigoAdm === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA';
+    assert.equal((await assumir('b', errado)).status, 403);
+    assert.equal((await ver('b')).adm, false);
+    assert.equal((await assumir('b', codigoAdm.toLowerCase())).status, 200);
+    assert.deepEqual([(await ver('a')).adm, (await ver('b')).adm, (await ver('c')).adm], [true, true, false]);
+    for (let i = 0; i < 29; i++) await assumir('c', errado);
+    assert.equal((await assumir('c', codigoAdm)).status, 429);
+  } finally {
+    p.kill();
+    await once(p, 'exit');
+    rmSync(pasta, { recursive: true });
+  }
 });

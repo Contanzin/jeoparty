@@ -7,7 +7,7 @@ export const APOSTA_MINIMA = 5; // como no Jeopardy original
 export class ErroJogo extends Error {}
 const exige = (ok, msg) => { if (!ok) throw new ErroJogo(msg); };
 
-// A sala guarda a própria cópia das perguntas: editar no painel não quebra uma partida em andamento.
+// A sala guarda a própria cópia das perguntas; `trocarConfig` é quem a atualiza.
 export const novaSala = (modo, nomesTimes, config) => ({
   modo, // 'individual' | 'equipes'
   config: structuredClone(config),
@@ -37,11 +37,28 @@ function sortearEspeciais(quadro) {
   return sorteadas;
 }
 
-export const comecou = (sala) => !!(sala.rodada || sala.usadas.length || sala.atual || sala.fim);
-
+// Vale na hora, até no meio da partida: placar e vez ficam, e a casa já usada que ganhou outra pergunta volta ao jogo.
+// As Horas da Virada ficam onde estão, a não ser que a quantidade mude ou a casa fique sem pergunta.
 export function trocarConfig(sala, config) {
+  exige(!sala.atual, 'Feche a pergunta aberta antes de trocar.');
+  exige(config.quadros.length > sala.rodada, 'Não dá para remover o quadro que está em jogo.');
+  const antes = sala.config.quadros;
+  const casa = (quadro, id) => { const [c, q] = id.split('-'); return quadro.categorias[c]?.perguntas[q]; };
+  const igual = (id) => JSON.stringify(casa(antes[sala.rodada], id)) === JSON.stringify(casa(config.quadros[sala.rodada], id));
+  sala.usadas = sala.usadas.filter(igual);
+  sala.especiais = config.quadros.map((quadro, i) =>
+    antes[i]?.especiais === quadro.especiais && sala.especiais[i].every((id) => casa(quadro, id)?.pergunta) ? sala.especiais[i] : sortearEspeciais(quadro));
   sala.config = structuredClone(config);
-  sala.especiais = config.quadros.map(sortearEspeciais);
+}
+
+// Quem apresenta põe ou tira a Hora da Virada de uma casa do quadro atual.
+export function marcarVirada(sala, c, q) {
+  exige(!sala.fim && !sala.atual, 'Feche a pergunta aberta antes de mudar a Hora da Virada.');
+  const casa = `${c}-${q}`;
+  exige(sala.config.quadros[sala.rodada].categorias[c]?.perguntas[q]?.pergunta, 'Essa casa está vazia.');
+  exige(!sala.usadas.includes(casa), 'Essa pergunta já foi usada.');
+  const marcadas = sala.especiais[sala.rodada];
+  sala.especiais[sala.rodada] = marcadas.includes(casa) ? marcadas.filter((x) => x !== casa) : [...marcadas, casa];
 }
 
 // Outra partida na mesma sala: ficam as pessoas e as equipes, o placar zera.
@@ -255,7 +272,7 @@ export function visao(sala, config, { adm = false, token = null } = {}) {
       ...((adm || a.fase === 'revelado') && { resposta: casa.resposta }),
       ...(casa.midia && (adm || a.fase !== 'aposta') && { midia: midiaVisivel(casa.midia, adm || a.fase === 'revelado') }),
     },
-    ...(adm && { especiais: sala.especiais[sala.rodada], proximo: proximo(sala), comecou: comecou(sala) }),
+    ...(adm && { especiais: sala.especiais[sala.rodada], proximo: proximo(sala) }),
   };
   const eu = token && sala.jogadores.find((j) => j.token === token);
   if (eu) {

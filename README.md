@@ -4,7 +4,7 @@ Quiz de festa no estilo Jeopardy, para jogar pelo celular ou computador. Uma pes
 
 - Quadro com temas e valores no aparelho de cada jogador
 - Buzina: quem aperta primeiro responde
-- Hora da Virada: a aposta surpresa escondida no quadro
+- Hora da Virada: a aposta surpresa escondida no quadro, sorteada ou na casa que você escolher
 - 7 quadros prontos (Ano Novo, famosos do Brasil, jogo de palavras, games e outros), e dá para salvar os seus
 - Perguntas com foto, vídeo ou música, e silhueta no estilo "Quem é esse Pokémon?"
 - Sons de buzina, certo e errado em todos os aparelhos
@@ -66,7 +66,7 @@ Vercel, Netlify, Supabase e Firebase Hosting não servem para este projeto do je
 2. Quando todos entrarem, clique em **Sortear quem começa**.
 3. A pessoa da vez escolhe uma pergunta. Leia em voz alta e libere a buzina.
 4. Quem apertar primeiro responde. Marque certo ou errado: quem acerta ganha o valor e escolhe a próxima; quem erra perde o valor.
-5. Na Hora da Virada, só a pessoa da vez responde, e ela aposta antes de ver a pergunta.
+5. Na Hora da Virada, só a pessoa da vez responde, e ela aposta antes de ver a pergunta. Para mudar a casa, clique em **Escolher a Hora da Virada** e toque no quadro. Uma partida nova sorteia de novo.
 
 Se cada um estiver em sua casa, façam uma chamada de voz junto.
 
@@ -91,7 +91,7 @@ O som só toca depois que a pessoa toca na página uma vez; entrar no jogo já c
 
 Na sala, abra **Escolher presets e editar perguntas**. Em cada quadro, escolha um preset e clique em **Usar neste quadro**. Dá para mudar qualquer pergunta depois. Para guardar um quadro seu e usar de novo, clique em **Salvar como preset**. No fim, clique em **Salvar tudo**.
 
-Faça isso antes de começar: com a partida em andamento, a troca só vale para a próxima.
+**Usar neste quadro** e **Salvar tudo** valem na hora, até no meio da partida. O placar fica, e uma casa já usada volta ao jogo se a pergunta dela mudar. Só não dá para trocar com uma pergunta aberta.
 
 ### Foto, vídeo e música
 
@@ -107,7 +107,9 @@ Os trechos da Apple são prévias para divulgar as músicas. Em uso público ou 
 
 ## Bom saber
 
-- Quem cria a sala é reconhecido pelo navegador. Continue no mesmo navegador até o fim.
+- Saiu sem querer? A sala continua. No mesmo navegador, a tela inicial mostra **Voltar para a sua sala**.
+- Em outro aparelho, abra **Já apresento uma sala e quero voltar** e digite o código da sala e o **código de apresentador**, que aparece no seu painel. Os dois aparelhos ficam no comando. Não mostre esse código aos jogadores.
+- No plano grátis do Render, a sala some se o site dormir (15 minutos sem ninguém com o jogo aberto) ou reiniciar. Nesse caso, nem o código a traz de volta.
 - As perguntas editadas ficam salvas no navegador de quem apresenta. Os presets que você cria também. Os que vêm prontos estão em `public/presets.js`.
 - Uma sala parada por 24 horas é apagada.
 - `npm test` testa as regras do jogo.
@@ -116,3 +118,9 @@ Os trechos da Apple são prévias para divulgar as músicas. Em uso público ou 
 
 - Sons: [Buzz Grid Sounds](https://opengameart.org/content/buzz-grid-sounds), domínio público (CC0).
 - Fonte dos títulos: [Big Shoulders](https://github.com/xotypeco/big_shoulders), licença OFL, em `public/titulo-licenca.txt`.
+- Fotos dos pratos, do Wikimedia Commons, em tamanho reduzido (`public/prato-1.jpg` a `prato-5.jpg`, nesta ordem). Elas seguem a licença de cada uma, não a MIT:
+  - [Sushi](https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg), de chidorian, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+  - [Tacos](https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg), de Larry Miller, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+  - [Paella](https://commons.wikimedia.org/wiki/File:Paella_de_fruit_de_mer.jpg), de Wilfredo Rodríguez, CC0.
+  - [Ceviche](https://commons.wikimedia.org/wiki/File:Ceviche_peruano.jpg), de MiguelAlanCS, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+  - [Pad thai](https://commons.wikimedia.org/wiki/File:Phat_Thai_kung_Chang_Khien_street_stall.jpg), de Takeaway, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

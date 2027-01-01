@@ -9,6 +9,7 @@
 <main class="inicio">
   <h1>Jeoparty</h1>
   <p id="erro" class="erro" role="alert"></p>
+  <button id="voltar" type="button" class="principal" hidden></button>
   <form id="entrar">
     <label for="codigo">Recebeu um código? Digite aqui</label>
     <div class="linha"><input id="codigo" maxlength="4" pattern="[A-Za-z]{4}" title="4 letras" placeholder="ABCD" autocomplete="off" autocapitalize="characters" required><button class="principal">Entrar</button></div>
@@ -27,6 +28,16 @@ Time Dourado</textarea>
     </div>
     <button class="principal">Criar sala</button>
   </form>
+  <details id="retomar">
+    <summary>Já apresento uma sala e quero voltar</summary>
+    <form id="assumir">
+      <label for="sala">Código da sala</label>
+      <input id="sala" maxlength="4" pattern="[A-Za-z]{4}" title="4 letras" placeholder="ABCD" autocomplete="off" autocapitalize="characters" required>
+      <label for="codigo-adm">Código de apresentador</label>
+      <input id="codigo-adm" maxlength="6" pattern="[A-Za-z]{6}" title="6 letras" placeholder="ABCDEF" autocomplete="off" autocapitalize="characters" required>
+      <button class="principal">Voltar a apresentar</button>
+    </form>
+  </details>
 </main>
 </body>
 </html>
